@@ -1,0 +1,4 @@
+const {chromium}=require('playwright'),assert=require('node:assert')
+;(async()=>{let b=await chromium.launch({channel:'msedge'});try{let p=await b.newPage();p.setDefaultTimeout(3000);p.on('pageerror',console.error);await p.goto(require('url').pathToFileURL(require('path').resolve('index.html')).href);await p.evaluate(()=>{$('login').hidden=true;$('app').hidden=false;render()})
+for(let width of [320,390,1280]){await p.setViewportSize({width,height:700});await p.click('#add');assert(await p.isVisible('#workerField'));await p.selectOption('[name=method]','Office delivery');assert(!await p.isVisible('#workerField'));await p.selectOption('[name=receipt]','Awaiting receipt');assert(await p.evaluate(()=>modal.scrollWidth===modal.clientWidth&&document.body.scrollWidth<=innerWidth));await p.press('[name=receipt]','Escape');console.log(width,'ok')}
+}finally{await b.close()}})()
