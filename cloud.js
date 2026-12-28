@@ -1,4 +1,5 @@
-const client=supabase.createClient('https://qsifiulxfcmkuosogrja.supabase.co','sb_publishable_HXuInTIZJirLseW9yXgr5g_fnMbYX36')
+const workerMode=location.hash.startsWith('#pickup='), pickupToken=location.hash.slice(8)
+const client=supabase.createClient('https://qsifiulxfcmkuosogrja.supabase.co','sb_publishable_HXuInTIZJirLseW9yXgr5g_fnMbYX36',workerMode?{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'dofu-worker'}}:{})
 let uid,writing=false,reading=false,loaded=false
 const statusText=t=>$('status').textContent=t
 $('auth').onsubmit=async e=>{

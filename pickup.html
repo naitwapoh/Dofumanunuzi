@@ -1,0 +1,45 @@
+<style>
+#dispatch{margin-left:auto}
+#lists,#workerPage{width:min(510px,94%);color:#192f29}
+#workerPage{margin:24px auto;padding:20px}
+#workerPage header{display:flex;align-items:center;gap:14px;padding-bottom:16px;margin-bottom:16px}
+#workerPage img{border-radius:12px}
+#workerPage h1{font-size:22px;letter-spacing:-.5px}
+#lists p,#workerPage p{font-size:14px;margin:10px 0}
+#lists .row{flex-wrap:wrap}
+#lists .primary{width:100%;margin-top:14px}
+#lists h2,#workerPage b,.task span{overflow-wrap:anywhere}
+.task{display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--line);padding:15px 0;font-size:16px;line-height:1.4;min-width:0}
+.task input{width:23px;height:23px;flex:none;accent-color:#175844;margin:0}
+.task span{flex:1;min-width:0}
+.task small,#lists small{display:block;color:#65766f;font-size:13px;font-weight:550}
+.task strong{font-size:14px;flex:none}
+.task.done{color:#19624b;background:#f1f8f3}
+.task.done span{text-decoration:line-through}
+button.task{height:auto;width:100%;white-space:normal;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#code svg{display:block;width:min(100%,290px);height:auto;margin:auto}
+#qrPanel{text-align:center}
+#qrPanel .row{justify-content:center}
+#workerProgress,#listProgress{display:block;margin-top:15px}
+#shareError,#workerMessage{color:#91531b}
+@media(max-width:620px){#dispatch{margin:4px 0 0;width:100%}#lists .task{font-size:15px}}
+</style>
+<dialog id=lists>
+<div class=row><h2 id=listsTitle>Worker lists</h2><button id=leaveList class=plain aria-label="Close worker lists">@icon(x)</button></div>
+<p id=shareError role=status></p>
+<div id=listHome><button class=primary id=newList>@icon(plus) Create pickup list</button><p>Open a list to see what has been bought or show its QR code.</p><div id=historyRows></div></div>
+<form id=listBuilder hidden>
+<label>Worker name<input name=person required maxlength=120 pattern=".*\S.*" autocomplete=off></label>
+<p>Select pending materials. The worker will see only the names and quantities you select. Later purchase edits won’t change this list.</p>
+<div class=row><button type=button id=selectAll>Select all</button><b id=selectedCount></b></div>
+<div id=choices></div><button id=createList class=primary>Create QR code</button></form>
+<div id=listDetail hidden>
+<div id=qrPanel><div id=code></div><div class=row><button id=copyLink>@icon(copy) Copy link</button><button id=sendLink>@icon(share-2) Share</button></div>
+<p>Anyone with this link can check or uncheck items until it expires or you revoke it.</p></div>
+<p id=expires></p><b id=listProgress></b><div id=adminTasks></div>
+<button style="margin:16px auto" class=danger id=revoke>Revoke link</button></div>
+<button id=backLists hidden style="margin-top:16px">All worker lists</button>
+</dialog>
+<section id=workerPage hidden><header><img src="logo.png" width=58 height=58 alt="DOFU Furniture"><h1>Pickup checklist</h1></header>
+<p id=workerHint>Check each material after buying the full quantity. Your changes are shared with the office.</p>
+<b id=workerProgress></b><div id=workerTasks></div><p role=status id=workerMessage></p><small id=workerExpiry></small></section>

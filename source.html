@@ -45,10 +45,11 @@ dialog{max-height:92dvh;overflow-y:auto}td:last-child{max-width:none}td.row{just
 <main class=wrap><div class="heading row"><div><h1 id=titleText>Purchases</h1><p id=subtitle>Track material purchases and costs.</p></div><button class=primary id=add>@icon(plus) Add purchase</button></div>
 <div class=cards><article><svg class=rings width="230" height="250" id=wood></svg><div class=label>@icon(wallet) Total spent</div><strong id=spent></strong></article><article><div class=label>@icon(receipt-text) Total purchases</div><strong id=count></strong></article><article><div class=label>@icon(package-open) Materials</div><strong id=materials></strong></article></div>
 <section><div class="bar row"><h2 id=listTitle>Purchase records</h2><div class=tools><div class=search>@icon(search)<input type=search id=query placeholder="Search purchases..." aria-label="Search purchases"></div><select id=period aria-label="Date range"><option>All time</option><option>This month</option><option>Last month</option><option>This year</option></select><button id=exportBtn>@icon(download) Export CSV</button></div></div>
-<div id=receiptFilters role=group aria-label="Filter by receipt"><button data-filter=all>All</button><button data-filter=pending>Pending</button><button data-filter=received>Received</button></div>
+<div id=receiptFilters role=group aria-label="Filter by receipt"><button data-filter=all>All</button><button data-filter=pending>Pending</button><button data-filter=received>Received</button></div><div style="padding:0 20px 16px"><button id=dispatch>@icon(qr-code) Worker lists</button></div>
 <div id=results></div>
 <div class=empty id=empty><svg width="124" height="98" viewBox="0 0 124 98"><ellipse cx="62" cy="89" rx="43" ry="5" fill="#e8eee9"/><circle cx="61" cy="49" r="43" fill="#eff5ef"/><g stroke="#326451" stroke-width="2" stroke-linejoin="round"><rect x="35" y="15" width="52" height="70" rx="6" fill="#a5c8b5" transform="rotate(-8 61 50)"/><rect x="39" y="20" width="52" height="68" rx="5" fill="#fff"/><rect x="52" y="14" width="26" height="12" rx="4" fill="#edb575"/><path d="M49 40h5m6 0h20M49 51h5m6 0h20M49 62h5m6 0h13M49 73h5m6 0h9" stroke="#91ae9e"/><circle cx="88" cy="74" r="15" fill="#23644f"/><path d="M88 67v14m-7-7h14" stroke="white"/><path d="M18 36h10m-5-5v10m75-17h10m-5-5v10" stroke="#d99c51"/></g></svg><h2 id=emptyTitle>No purchases yet</h2><p id=hint>Add your first purchase to start tracking costs.</p><button id=first>@icon(plus) Add purchase</button></div></section>
 <footer class=row><span><span id=status></span></span><button class=plain id=backup>@icon(hard-drive-download) Back up records</button></footer></main></div>
+PICKUP_HTML
 <dialog id=modal><div class=row><h2 id=dialogTitle></h2><button class=plain id=closeBtn aria-label=Close>@icon(x)</button></div><form id=entry><div class=grid>
 <label class=wide>Date of purchase<input name=day type=date required></label>
 
@@ -182,6 +183,7 @@ $('restore').onchange=async e=>{let file=e.target.files[0];if(!file)return
 try{let d=JSON.parse(await file.text());if(!/^[A-Z]{3}$/.test(d.currency)||!Array.isArray(d.rows)||!d.rows.every(r=>fields.every(k=>typeof r[k]==='string')&&r.item&&/^\d{4}-\d\d-\d\d$/.test(r.day)&&+r.qty>0&&+r.cost>=0&&Number.isSafeInteger(amount(r))))throw Error()
 if(confirm('Replace current records with '+d.rows.length+' purchases from backup?'))save(d)}catch{alert('Invalid MANUNUZI backup file.')}e.target.value=''}
 $('exportBtn').onclick=()=>download('\uFEFF'+[['Material name','Date of purchase','Quantity','Unit cost','Amount ('+data.currency+')','Town pickup by','Receipt status'],...view.map(r=>[...fields.map(k=>r[k]),amount(r)/100,r.worker||'',received(r)?'Received':'Pending'])].map(row=>row.map(v=>'"'+String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv')
-start().catch(()=>{$('loadError').hidden=false;setTimeout(()=>location.reload(),15000)})
+PICKUP_JS
+;(workerMode?workerStart():start()).catch(()=>{$('loadError').hidden=false;setTimeout(()=>location.reload(),15000)})
 </script></html>
 
