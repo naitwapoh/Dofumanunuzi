@@ -13,7 +13,7 @@ $('auth').onsubmit=async e=>{
 $('logout').onclick=async()=>{const {error}=await client.auth.signOut({scope:'local'});if(error)alert(error.message);else location.reload()}
 async function start(){
  const {data:{session}}=await client.auth.getSession()
- if(!session)return
+ if(!session){$('loading').hidden=true;$('login').hidden=false;return}
  uid=session.user.id
  $('account').textContent=session.user.email
  client.auth.onAuthStateChange((event,s)=>{if(!s||s.user.id!==uid)location.reload()})
@@ -34,8 +34,8 @@ async function refresh(){
  if(writing||dialog.open)return
  if(error)throw error
  if(row){data=row.book;raw=row.revision}
- loaded=true;$('login').hidden=true;$('app').hidden=false;render();statusText('Synced with Supabase')
- }catch(err){statusText('Sync unavailable · retrying');if(!loaded){$('feedback').textContent='Unable to load records. Retrying… '+err.message}}
+ loaded=true;$('loading').hidden=true;$('login').hidden=true;$('app').hidden=false;render();statusText('Synced with Supabase')
+ }catch(err){statusText('Sync unavailable · retrying');if(!loaded)$('loadError').hidden=false}
  finally{reading=false}
 }
 async function save(next){

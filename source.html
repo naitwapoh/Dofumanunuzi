@@ -10,11 +10,28 @@ dialog{color:inherit;width:min(540px,95%);padding:24px}dialog::backdrop{backgrou
 @media(max-width:950px){.bar{align-items:start;flex-direction:column}.tools{width:100%}.search,.search input{width:100%}th,td{padding:12px 7px}.cards{gap:10px}article{padding:16px}}
 @media(max-width:740px){header .wrap{height:auto;flex-wrap:wrap;padding:14px 0}nav{order:3;width:100%}nav button{flex:1}.heading{margin:24px 0 18px}.heading p{display:none}h1{font-size:24px}.primary{padding:0 12px;font-size:13px}.cards{grid-template-columns:1fr 1fr;margin-bottom:18px}article:first-child{grid-column:1/-1}article strong{font-size:24px;margin-top:8px}.label{font-size:12px;gap:7px}.label .ic{width:31px;height:31px;padding:6px}.bar{padding:16px;gap:15px}.tools{flex-wrap:wrap}.tools select{flex:1;width:40%}input,select{font-size:16px}.tools select{font-size:13px}thead{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:1fr auto;padding:14px;gap:5px;border-top:1px solid var(--line)}td{border:none;padding:0;max-width:none;font-size:13px}td:nth-child(even){text-align:right}td:before{content:attr(data-name);color:#748179}td:last-child{grid-column:2;grid-row:3;justify-self:end}.empty{padding:26px 12px}dialog{padding:16px}.grid{gap:12px}.brand{font-size:16px}footer{flex-wrap:wrap}}
 dialog{max-height:92dvh;overflow-y:auto}td:last-child{max-width:none}td.row{justify-content:flex-end} @media(max-width:740px){tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.pickup{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:15px}.pickup input{width:20px;height:20px;margin:0;accent-color:var(--green)}.collector{display:block;color:#50655b;font-size:13px;margin-top:5px}</style>
+.pickup{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:15px}.pickup input{width:20px;height:20px;margin:0;accent-color:var(--green)}.collector{display:block;color:#50655b;font-size:13px;margin-top:5px}
+.materialLine{border:1px solid var(--line);border-radius:12px;background:#f8faf7;padding:14px;gap:12px;margin:12px 0}
+.removeLine{height:34px;font-size:13px;padding:0 9px}.subtotal{font-size:14px;color:var(--green);overflow-wrap:anywhere}
+#more{width:100%;border:1px dashed var(--green);color:var(--green)}
+#bulkTools p{font-size:13px;margin:10px 0 16px}
+.saveBar{padding-top:14px;border-top:1px solid var(--line);background:white}
+#total{overflow-wrap:anywhere}
+#entry>.grid{margin:12px 0}
+@media(max-width:480px){#savePurchase{width:100%}.materialLine{padding:10px}.materialLine input{padding:0 8px}}
+</style>
 <style>
 #login{width:min(410px,92%);margin:6vh auto;padding:28px;text-align:center}#login img{width:144px;border-radius:18px}#login label{margin:16px 0;text-align:left}#login button{width:100%;margin-top:10px}#login h1{font-size:25px;margin:12px 0}#feedback{color:#975217}#status{font-weight:700}body{--green:#20221f;background:#f6f5f1}nav .active{background:#fff0ce}article:first-child{background:#22231f}.rings{filter:sepia(1)}
 </style>
-<section id=login><img src="logo.png" alt="DOFU Furniture"><h1>DOFU MANUNUZI</h1><p>Administrator sign-in</p><form id=auth><label>Email<input name=email type=email autocomplete=email required></label><label>Password<input name=password type=password autocomplete=current-password minlength=8 required></label><button class=primary>Sign in</button></form><p role=status id=feedback></p></section>
+<style>
+#loading{position:fixed;inset:0;background:black;display:grid;place-content:center;justify-items:center;z-index:5}
+#loading img{width:min(64vw,270px);animation:breathe 1.5s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.58}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#loading img{animation:none}}
+#loadError{color:white;text-align:center;padding:14px}
+</style>
+<div id=loading role=status aria-label="Loading DOFU MANUNUZI"><img src="logo.png" alt="DOFU Furniture"><div id=loadError hidden>Unable to connect. Retrying…</div></div>
+<section id=login hidden><img src="logo.png" alt="DOFU Furniture"><h1>DOFU MANUNUZI</h1><p>Administrator sign-in</p><form id=auth><label>Email<input name=email type=email autocomplete=email required></label><label>Password<input name=password type=password autocomplete=current-password minlength=8 required></label><button class=primary>Sign in</button></form><p role=status id=feedback></p></section>
 <div id=app hidden><header><div class="wrap row"><div class=brand><img width=56 height=56 style="border-radius:10px" src="logo.png" alt="DOFU Furniture"><div>DOFU<small>MANUNUZI</small></div></div>
 <nav><button id=purchases class=active>@icon(shopping-bag) Purchases</button><button id=reports>@icon(chart-column) Reports</button></nav><button id=settings class=plain>@icon(settings) Settings</button></div></header>
 <main class=wrap><div class="heading row"><div><h1 id=titleText>Purchases</h1><p id=subtitle>Track material purchases and costs.</p></div><button class=primary id=add>@icon(plus) Add purchase</button></div>
@@ -24,12 +41,18 @@ dialog{max-height:92dvh;overflow-y:auto}td:last-child{max-width:none}td.row{just
 <div class=empty id=empty><svg width="124" height="98" viewBox="0 0 124 98"><ellipse cx="62" cy="89" rx="43" ry="5" fill="#e8eee9"/><circle cx="61" cy="49" r="43" fill="#eff5ef"/><g stroke="#326451" stroke-width="2" stroke-linejoin="round"><rect x="35" y="15" width="52" height="70" rx="6" fill="#a5c8b5" transform="rotate(-8 61 50)"/><rect x="39" y="20" width="52" height="68" rx="5" fill="#fff"/><rect x="52" y="14" width="26" height="12" rx="4" fill="#edb575"/><path d="M49 40h5m6 0h20M49 51h5m6 0h20M49 62h5m6 0h13M49 73h5m6 0h9" stroke="#91ae9e"/><circle cx="88" cy="74" r="15" fill="#23644f"/><path d="M88 67v14m-7-7h14" stroke="white"/><path d="M18 36h10m-5-5v10m75-17h10m-5-5v10" stroke="#d99c51"/></g></svg><h2 id=emptyTitle>No purchases yet</h2><p id=hint>Add your first purchase to start tracking costs.</p><button id=first>@icon(plus) Add purchase</button></div></section>
 <footer class=row><span><span id=status></span></span><button class=plain id=backup>@icon(hard-drive-download) Back up records</button></footer></main></div>
 <dialog id=modal><div class=row><h2 id=dialogTitle></h2><button class=plain id=closeBtn aria-label=Close>@icon(x)</button></div><form id=entry><div class=grid>
-<label class=wide>Material name<input name=item required maxlength=120 pattern=".*\S.*"></label><label class=wide>Date of purchase<input name=day type=date required></label>
-<label>Quantity<input name=qty type=number required min=.001 step=.001 max=999999999></label><label>Unit cost<input name=cost type=number required min=0 step=.01 max=999999999999></label>
+<label class=wide>Date of purchase<input name=day type=date required></label>
+
 <label class="wide pickup"><input type=checkbox id=town>Pickup in town</label>
 <label class=wide id=collector hidden>Person sent to collect materials<input name=worker required disabled maxlength=120 pattern=".*\S.*" autocomplete=off></label>
 </div>
-<div class=row style="flex-wrap:wrap"><b id=total aria-live=polite></b><button class=primary>Save purchase</button></div></form>
+<template id=lineTemplate><div class="grid materialLine">
+<div class="wide row"><b class=lineNumber></b><button class="danger removeLine" type=button aria-label="Remove material">@icon(trash-2) Remove</button></div>
+<label class=wide>Material name<input name=item required maxlength=120 pattern=".*\S.*"></label><label>Quantity<input name=qty type=number required min=.001 step=.001 max=999999999></label><label>Unit cost<input name=cost type=number required min=0 step=.01 max=999999999999></label>
+<b class="wide subtotal"></b></div></template>
+<div id=lines></div>
+<div id=bulkTools><button id=more type=button>@icon(plus) Add another material</button><p>Or paste rows from a spreadsheet into a material name field. Use three columns in order — material, quantity, unit cost.</p></div>
+<div class="row saveBar" style="flex-wrap:wrap"><b id=total aria-live=polite></b><button class=primary id=savePurchase>Save purchase</button></div></form>
 <form id=prefs hidden><div class=row><span id=account style="overflow-wrap:anywhere"></span><button type=button id=logout>Sign out</button></div><p>Currency applies to all purchases. Changing it leaves amounts unchanged.</p><div class=grid><label class=wide>Currency code<input name=currency required pattern="[a-zA-Z]{3}" maxlength=3></label><button class=primary>Save settings</button></div><hr><h2>Restore backup</h2><p>Restore a MANUNUZI backup file to replace records on all devices for this account.</p><br><input style="width:100%" type=file id=restore accept=".json"></form></dialog>
 <script src="supabase.js"></script><script>
 const $=id=>document.getElementById(id),key='manunuzi.v1',form=$('entry'),dialog=$('modal'),fields=['item','day','qty','cost']
@@ -53,18 +76,72 @@ return '<div class=report><h2>By material</h2>'+[...groups].sort((a,b)=>b[1]-a[1
 '<table><thead><tr><th>Material name</th><th>Date of purchase</th><th>Quantity</th><th>Unit cost</th><th>Amount</th><th></th></tr></thead><tbody>'+view.map((r,i)=>`<tr><td><b>${esc(r.item)}</b>${r.worker?'<span class=collector>Town pickup · '+esc(r.worker)+'</span>':''}</td><td>${esc(r.day)}</td><td data-name="Qty ">${esc(r.qty)}</td><td data-name="Unit cost ">${money(r.cost*100)}</td><td><b>${money(amount(r))}</b></td><td class=row><button aria-label="Edit purchase" onclick="openForm(view[${i}])">@icon(pencil)</button><button class=danger aria-label="Delete purchase" onclick="removeRow(${i})">@icon(trash-2)</button></td></tr>`).join('')+'</tbody></table>'
 }
 function removeRow(i){if(confirm('Delete purchase for '+view[i].item+'?'))save({...data,rows:data.rows.filter(r=>r!==view[i])})}
+const lines=$('lines')
+function appendLine(values={}){
+ const line=$('lineTemplate').content.firstElementChild.cloneNode(true)
+ for(const input of line.querySelectorAll('input'))input.value=values[input.name]??(input.name==='qty'?'1':'')
+ line.querySelector('.removeLine').onclick=()=>{line.remove();form.oninput()}
+ lines.append(line)
+ return line
+}
 function openForm(r){
-editing=r;form.hidden=false;$('prefs').hidden=true;$('dialogTitle').textContent=r?'Edit purchase':'Add purchase'
-for(let k of fields)form.elements[k].value=({day:date(new Date()),qty:1,...r})[k]??''
-$('town').checked=Boolean(r?.worker)
-form.elements.worker.value=r?.worker||''
-form.oninput();dialog.showModal()
+ editing=r;form.hidden=false;$('prefs').hidden=true;$('dialogTitle').textContent=r?'Edit purchase':'Add purchase'
+ form.elements.day.value=r?.day||date(new Date())
+ $('town').checked=Boolean(r?.worker)
+ form.elements.worker.value=r?.worker||''
+ $('bulkTools').hidden=!!r
+ lines.replaceChildren()
+ appendLine(r||{})
+ form.oninput();dialog.showModal();dialog.scrollTop=0
+}
+$('more').onclick=()=>{
+ const line=appendLine()
+ form.oninput()
+ line.querySelector('input').focus()
+}
+lines.onpaste=e=>{
+ if(editing||e.target.name!=='item')return
+ const text=e.clipboardData.getData('text/plain')
+ if(!/[\t\n\r]/.test(text.trimEnd()))return
+ e.preventDefault()
+ const rows=text.split(/\r?\n/).filter(x=>x.trim()).map(x=>x.split('\t').map(v=>v.trim()))
+ if(!rows.length||rows.some(([item,qty,cost,...extra])=>extra.length||!item||item.length>120||!/^\d+(\.\d{1,3})?$/.test(qty)||!(+qty>0&&+qty<=999999999)||!/^\d+(\.\d{1,2})?$/.test(cost)||+cost>999999999999))
+ return alert('Paste three columns without headings. Use plain numbers for quantity and unit cost.')
+ const current=e.target.closest('.materialLine')
+ if(!e.target.value&&!current.querySelector('[name=cost]').value&&current.querySelector('[name=qty]').value==='1')current.remove()
+ for(const [item,qty,cost] of rows)appendLine({item,qty,cost})
+ form.oninput()
+ $('total').scrollIntoView({block:'nearest'})
+}
+function readLine(line){
+ return Object.fromEntries([...line.querySelectorAll('input')].map(input=>[input.name,input.value.trim()]))
 }
 form.oninput=()=>{
-$('collector').hidden=form.elements.worker.disabled=!$('town').checked
-$('total').textContent='Amount '+money(amount({qty:form.elements.qty.value,cost:form.elements.cost.value}))}
-form.onsubmit=e=>{e.preventDefault();let r=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));r={...editing,...r};if(!$('town').checked)delete r.worker;if(!Number.isSafeInteger(amount(r)))return alert('Amount too large.')
-save({...data,rows:editing?data.rows.map(x=>x===editing?r:x):[r,...data.rows]})}
+ $('collector').hidden=form.elements.worker.disabled=!$('town').checked
+ const count=lines.childElementCount
+ let total=0
+ ;[...lines.children].forEach((line,i)=>{
+  const value=amount(readLine(line))
+  total+=value
+  line.querySelector('.lineNumber').textContent='Material '+(i+1)
+  line.querySelector('.removeLine').hidden=count===1
+  line.querySelector('.subtotal').hidden=count===1
+  line.querySelector('.subtotal').textContent='Amount '+money(value)
+ })
+ $('total').textContent=(count===1?'Amount ':'Total ')+money(total)
+ $('savePurchase').textContent=count===1?'Save purchase':'Save all ('+count+')'
+}
+form.onsubmit=e=>{
+ e.preventDefault()
+ const rows=[...lines.children].map(line=>{
+  const r={...editing,...readLine(line),day:form.elements.day.value}
+  if($('town').checked)r.worker=form.elements.worker.value.trim()
+  else delete r.worker
+  return r
+ })
+ if(!Number.isSafeInteger(sum(rows)))return alert('Amount too large.')
+ save({...data,rows:editing?data.rows.map(x=>x===editing?rows[0]:x):[...rows,...data.rows]})
+}
 $('add').onclick=$('first').onclick=()=>openForm(null)
 $('closeBtn').onclick=()=>dialog.close()
 $('settings').onclick=()=>{form.hidden=true;$('prefs').hidden=false;$('dialogTitle').textContent='Settings';$('prefs').elements.currency.value=data.currency;$('restore').value='';dialog.showModal()}
@@ -77,6 +154,6 @@ $('restore').onchange=async e=>{let file=e.target.files[0];if(!file)return
 try{let d=JSON.parse(await file.text());if(!/^[A-Z]{3}$/.test(d.currency)||!Array.isArray(d.rows)||!d.rows.every(r=>fields.every(k=>typeof r[k]==='string')&&r.item&&/^\d{4}-\d\d-\d\d$/.test(r.day)&&+r.qty>0&&+r.cost>=0&&Number.isSafeInteger(amount(r))))throw Error()
 if(confirm('Replace current records with '+d.rows.length+' purchases from backup?'))save(d)}catch{alert('Invalid MANUNUZI backup file.')}e.target.value=''}
 $('exportBtn').onclick=()=>download('\uFEFF'+[['Material name','Date of purchase','Quantity','Unit cost','Amount ('+data.currency+')','Town pickup by'],...view.map(r=>[...fields.map(k=>r[k]),amount(r)/100,r.worker||''])].map(row=>row.map(v=>'"'+String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv')
-start()
+start().catch(()=>{$('loadError').hidden=false;setTimeout(()=>location.reload(),15000)})
 </script></html>
 
