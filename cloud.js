@@ -3,9 +3,9 @@ let uid,writing=false,reading=false,loaded=false
 const statusText=t=>$('status').textContent=t
 $('auth').onsubmit=async e=>{
  e.preventDefault()
- const create=e.submitter.name==='create',credentials=Object.fromEntries(new FormData(e.target))
+ const credentials=Object.fromEntries(new FormData(e.target))
  $('feedback').textContent='Please wait…'
- const {data:response,error}=create?await client.auth.signUp({...credentials,options:{emailRedirectTo:location.origin}}):await client.auth.signInWithPassword(credentials)
+ const {data:response,error}=await client.auth.signInWithPassword(credentials)
  if(error)$('feedback').textContent=error.message
  else if(response.session)location.reload()
  else $('feedback').textContent='Check your email to confirm your account, then sign in here.'
@@ -51,3 +51,4 @@ async function save(next){
  }catch(err){statusText('Save unconfirmed');alert('Could not confirm save. Check your connection and records before retrying. '+err.message)}
  finally{writing=false;refresh()}
 }
+

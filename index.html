@@ -13,7 +13,7 @@ dialog{color:inherit;width:min(540px,95%);padding:24px}dialog::backdrop{backgrou
 <style>
 #login{width:min(410px,92%);margin:6vh auto;padding:28px;text-align:center}#login img{width:144px;border-radius:18px}#login label{margin:16px 0;text-align:left}#login button{width:100%;margin-top:10px}#login h1{font-size:25px;margin:12px 0}#feedback{color:#975217}#status{font-weight:700}body{--green:#20221f;background:#f6f5f1}nav .active{background:#fff0ce}article:first-child{background:#22231f}.rings{filter:sepia(1)}
 </style>
-<section id=login><img src="logo.png" alt="DOFU Furniture"><h1>DOFU MANUNUZI</h1><p>Sign in to access your purchase records.</p><form id=auth><label>Email<input name=email type=email autocomplete=email required></label><label>Password<input name=password type=password autocomplete=current-password minlength=8 required></label><button class=primary>Sign in</button><button name=create>Create account</button></form><p role=status id=feedback></p></section>
+<section id=login><img src="logo.png" alt="DOFU Furniture"><h1>DOFU MANUNUZI</h1><p>Administrator sign-in</p><form id=auth><label>Email<input name=email type=email autocomplete=email required></label><label>Password<input name=password type=password autocomplete=current-password minlength=8 required></label><button class=primary>Sign in</button></form><p role=status id=feedback></p></section>
 <div id=app hidden><header><div class="wrap row"><div class=brand><img width=56 height=56 style="border-radius:10px" src="logo.png" alt="DOFU Furniture"><div>DOFU<small>MANUNUZI</small></div></div>
 <nav><button id=purchases class=active><svg class="ic" aria-hidden="true"
   class="lucide lucide-shopping-bag"
@@ -228,9 +228,9 @@ let uid,writing=false,reading=false,loaded=false
 const statusText=t=>$('status').textContent=t
 $('auth').onsubmit=async e=>{
  e.preventDefault()
- const create=e.submitter.name==='create',credentials=Object.fromEntries(new FormData(e.target))
+ const credentials=Object.fromEntries(new FormData(e.target))
  $('feedback').textContent='Please wait…'
- const {data:response,error}=create?await client.auth.signUp({...credentials,options:{emailRedirectTo:location.origin}}):await client.auth.signInWithPassword(credentials)
+ const {data:response,error}=await client.auth.signInWithPassword(credentials)
  if(error)$('feedback').textContent=error.message
  else if(response.session)location.reload()
  else $('feedback').textContent='Check your email to confirm your account, then sign in here.'
@@ -276,6 +276,7 @@ async function save(next){
  }catch(err){statusText('Save unconfirmed');alert('Could not confirm save. Check your connection and records before retrying. '+err.message)}
  finally{writing=false;refresh()}
 }
+
 
 function render(){
 let today=new Date(),q=$('query').value.trim().toLowerCase(),m=date(today).slice(0,7),prev=date(new Date(today.getFullYear(),today.getMonth()-1,1)).slice(0,7)
@@ -348,6 +349,7 @@ if(confirm('Replace current records with '+d.rows.length+' purchases from backup
 $('exportBtn').onclick=()=>download('\uFEFF'+[['Item','Date','Category','Quantity','Unit cost','Unit','Supplier','Notes','Total','Currency'],...view.map(r=>[...fields.map(k=>r[k]),amount(r)/100,data.currency])].map(row=>row.map(v=>'"'+String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv')
 start()
 </script></html>
+
 <!--ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors
