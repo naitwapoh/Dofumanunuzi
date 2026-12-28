@@ -156,6 +156,58 @@ dialog{max-height:92dvh;overflow-y:auto}td:last-child{max-width:none}td.row{just
   <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" />
 </svg>
  Materials</div><strong id=materials></strong></article></div>
+<style>
+#pickupBoard{margin-bottom:22px;padding:18px 22px}
+#pickupBoard .boardHead,.runHead,.runItem{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#pickupBoard #dispatch{margin:0;width:auto}
+#feedStatus{font-size:13px;color:#597167}
+#workerRuns:empty{display:none}
+.run{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}
+.runHead b,.runItem b{overflow-wrap:anywhere}
+.runHead small{display:block;color:#64716b;margin:3px 0}
+.runState{font-size:13px;font-weight:750;background:#eef0ee;border-radius:20px;padding:6px 12px}
+.runState.some{background:#fff0d6;color:#834909}
+.runState.all{background:#def4e6;color:#15553b}
+.runItem{padding:10px 0;border-bottom:1px solid #eff1ed;font-size:14px;gap:5px}
+.runItem span{color:#43564d}
+.runItem em{color:#914a09;font-style:normal;font-weight:700}
+.runItem .complete{color:#196247}
+.run summary{cursor:pointer;padding:10px 0;font-weight:700}
+.runFoot{margin-top:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.runFoot button{height:36px;font-size:13px}
+.runFoot small{font-size:13px;color:#607067}
+@media(max-width:600px){#pickupBoard{padding:14px}.runItem b{width:100%}.runItem span{font-size:13px}.runHead{gap:6px}#pickupBoard #dispatch{font-size:13px;padding:0 9px}}
+</style>
+<section id=pickupBoard>
+<div class=boardHead><div><h2>Worker progress</h2><p id=feedStatus>Checking for updates…</p></div><button id=dispatch><svg class="ic" aria-hidden="true"
+  class="lucide lucide-qr-code"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="5" height="5" x="3" y="3" rx="1" />
+  <rect width="5" height="5" x="16" y="3" rx="1" />
+  <rect width="5" height="5" x="3" y="16" rx="1" />
+  <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+  <path d="M21 21v.01" />
+  <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+  <path d="M3 12h.01" />
+  <path d="M12 3h.01" />
+  <path d="M12 16v.01" />
+  <path d="M16 12h1" />
+  <path d="M21 12v.01" />
+  <path d="M12 21v-1" />
+</svg>
+ Worker lists</button></div>
+<div id=workerRuns aria-live=polite></div>
+</section>
+
 <section><div class="bar row"><h2 id=listTitle>Purchase records</h2><div class=tools><div class=search><svg class="ic" aria-hidden="true"
   class="lucide lucide-search"
   xmlns="http://www.w3.org/2000/svg"
@@ -188,32 +240,7 @@ dialog{max-height:92dvh;overflow-y:auto}td:last-child{max-width:none}td.row{just
   <path d="m7 10 5 5 5-5" />
 </svg>
  Export CSV</button></div></div>
-<div id=receiptFilters role=group aria-label="Filter by receipt"><button data-filter=all>All</button><button data-filter=pending>Pending</button><button data-filter=received>Received</button></div><div style="padding:0 20px 16px"><button id=dispatch><svg class="ic" aria-hidden="true"
-  class="lucide lucide-qr-code"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <rect width="5" height="5" x="3" y="3" rx="1" />
-  <rect width="5" height="5" x="16" y="3" rx="1" />
-  <rect width="5" height="5" x="3" y="16" rx="1" />
-  <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
-  <path d="M21 21v.01" />
-  <path d="M12 7v3a2 2 0 0 1-2 2H7" />
-  <path d="M3 12h.01" />
-  <path d="M12 3h.01" />
-  <path d="M12 16v.01" />
-  <path d="M16 12h1" />
-  <path d="M21 12v.01" />
-  <path d="M12 21v-1" />
-</svg>
- Worker lists</button></div>
+<div id=receiptFilters role=group aria-label="Filter by receipt"><button data-filter=all>All</button><button data-filter=pending>Pending</button><button data-filter=received>Received</button></div>
 <div id=results></div>
 <div class=empty id=empty><svg width="124" height="98" viewBox="0 0 124 98"><ellipse cx="62" cy="89" rx="43" ry="5" fill="#e8eee9"/><circle cx="61" cy="49" r="43" fill="#eff5ef"/><g stroke="#326451" stroke-width="2" stroke-linejoin="round"><rect x="35" y="15" width="52" height="70" rx="6" fill="#a5c8b5" transform="rotate(-8 61 50)"/><rect x="39" y="20" width="52" height="68" rx="5" fill="#fff"/><rect x="52" y="14" width="26" height="12" rx="4" fill="#edb575"/><path d="M49 40h5m6 0h20M49 51h5m6 0h20M49 62h5m6 0h13M49 73h5m6 0h9" stroke="#91ae9e"/><circle cx="88" cy="74" r="15" fill="#23644f"/><path d="M88 67v14m-7-7h14" stroke="white"/><path d="M18 36h10m-5-5v10m75-17h10m-5-5v10" stroke="#d99c51"/></g></svg><h2 id=emptyTitle>No purchases yet</h2><p id=hint>Add your first purchase to start tracking costs.</p><button id=first><svg class="ic" aria-hidden="true"
   class="lucide lucide-plus"
@@ -470,6 +497,7 @@ async function start(){
  $('account').textContent=session.user.email
  client.auth.onAuthStateChange((event,s)=>{if(!s||s.user.id!==uid)location.reload()})
  client.channel('books').on('postgres_changes',{event:'*',schema:'public',table:'dofu_books',filter:'owner=eq.'+uid},refresh).subscribe(state=>{if(state==='SUBSCRIBED')refresh()})
+ startBoard()
  await refresh()
  setInterval(()=>{if(!document.hidden)refresh()},15000)
  window.addEventListener('focus',refresh)
@@ -3034,6 +3062,7 @@ builder.onsubmit=async e=>{
  if(id!==requestId)return
  if(error)return listError(error)
  showList(row)
+ syncBoard()
 }
 let workerItems=[],editingQty=-1
 function taskRows(items,editable){
@@ -3102,6 +3131,7 @@ $('revoke').onclick=async()=>{
  if(currentList?.token!==token)return
  if(error)return listError(error)
  drawAdmin(row)
+ syncBoard()
 }
 async function pollAdmin(){
  if(!currentList||!lists.open||currentList.revoked||document.hidden)return
@@ -3169,6 +3199,82 @@ async function workerStart(){
 }
 window.addEventListener('hashchange',()=>location.reload())
 setInterval(()=>{if(!document.hidden){if(workerMode)workerSync();else pollAdmin()}},5000)
+
+let boardRevision=0,liveConnected=false,boardLoaded=false,lastBoard='',boardFailed=false
+function feedStatus(){
+ $('feedStatus').textContent=boardFailed?'Updates delayed · retrying':!boardLoaded?'Checking for updates…':
+ (!lastBoard?'No active pickup lists':liveConnected?'Live updates':'Refreshing periodically')
+}
+function renderRuns(rows){
+ const runs=$('workerRuns')
+ const signature=rows.length?JSON.stringify(rows):''
+ if(signature===lastBoard)return
+ lastBoard=signature
+ const expanded=new Set([...runs.querySelectorAll('details[open]')].map(el=>el.dataset.id))
+ runs.replaceChildren()
+ for(const row of rows){
+  const items=row.items
+  const full=items.filter(t=>remaining(t)===0).length
+  const state=full===items.length?'all':items.some(t=>bought(t)>0)?'some':'none'
+  const status={all:'All purchased',some:'Partly purchased',none:'Not yet purchased'}[state]
+  const run=document.createElement('div')
+  run.className='run'
+  run.innerHTML=`<div class="runHead"><div><b>${esc(row.worker)}</b><small>${localTime(row.created)}</small></div><span class="runState ${state}">${status}</span></div>`
+  const line=t=>{
+   const left=remaining(t)
+   return `<div class="runItem"><b>${esc(t.item)}</b><span>${bought(t)} of ${Number(t.qty)} bought</span>${left?'<em>'+left+' remaining</em>':'<span class="complete">✓ Complete</span>'}</div>`
+  }
+  const sorted=[...items].sort((a,b)=>Number(remaining(a)===0)-Number(remaining(b)===0))
+  run.insertAdjacentHTML('beforeend',sorted.slice(0,3).map(line).join(''))
+  if(items.length>3){
+   const more=document.createElement('details')
+   more.dataset.id=row.created
+   more.open=expanded.has(row.created)
+   more.innerHTML='<summary>More materials ('+(items.length-3)+')</summary>'+sorted.slice(3).map(line).join('')
+   run.append(more)
+  }
+  const foot=document.createElement('div')
+  foot.className='runFoot'
+  foot.innerHTML='<small>'+full+' of '+items.length+' materials complete</small><button>View list</button>'
+  foot.querySelector('button').onclick=()=>{lists.showModal();showList(row)}
+  run.append(foot)
+  runs.append(run)
+ }
+}
+async function syncBoard(){
+ const version=++boardRevision
+ try{
+  const {data:rows,error}=await client.from('dofu_pickups').select('*').eq('owner',uid).eq('revoked',false).gt('expires',new Date().toISOString()).order('created',{ascending:false})
+  if(version!==boardRevision)return
+  if(error)throw error
+  boardFailed=false
+  boardLoaded=true
+  renderRuns(rows)
+  const detail=rows.find(r=>r.token===currentList?.token)
+  if(detail&&lists.open)drawAdmin(detail)
+  else if(currentList&&lists.open&&!currentList.revoked)pollAdmin()
+ }catch{if(version===boardRevision)boardFailed=true}
+ feedStatus()
+}
+function startBoard(){
+ const update=()=>{syncBoard();if(lists.open&&!$('listHome').hidden)listHomeView()}
+ client.channel('worker-progress').on('postgres_changes',{event:'*',schema:'public',table:'dofu_pickups',filter:'owner=eq.'+uid},update).subscribe(state=>{
+  liveConnected=state==='SUBSCRIBED'
+  feedStatus()
+  if(liveConnected)syncBoard()
+ })
+ syncBoard()
+ window.addEventListener('online',syncBoard)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncBoard()})
+ let lastCheck=Date.now()
+ setInterval(()=>{
+  if(!document.hidden&&Date.now()-lastCheck>=(liveConnected&&!boardFailed?30000:5000)){
+   lastCheck=Date.now()
+   syncBoard()
+  }
+ },5000)
+}
+
 
 ;(workerMode?workerStart():start()).catch(()=>{$('loadError').hidden=false;setTimeout(()=>location.reload(),15000)})
 </script></html>

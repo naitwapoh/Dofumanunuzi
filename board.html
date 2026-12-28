@@ -1,0 +1,26 @@
+<style>
+#pickupBoard{margin-bottom:22px;padding:18px 22px}
+#pickupBoard .boardHead,.runHead,.runItem{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#pickupBoard #dispatch{margin:0;width:auto}
+#feedStatus{font-size:13px;color:#597167}
+#workerRuns:empty{display:none}
+.run{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}
+.runHead b,.runItem b{overflow-wrap:anywhere}
+.runHead small{display:block;color:#64716b;margin:3px 0}
+.runState{font-size:13px;font-weight:750;background:#eef0ee;border-radius:20px;padding:6px 12px}
+.runState.some{background:#fff0d6;color:#834909}
+.runState.all{background:#def4e6;color:#15553b}
+.runItem{padding:10px 0;border-bottom:1px solid #eff1ed;font-size:14px;gap:5px}
+.runItem span{color:#43564d}
+.runItem em{color:#914a09;font-style:normal;font-weight:700}
+.runItem .complete{color:#196247}
+.run summary{cursor:pointer;padding:10px 0;font-weight:700}
+.runFoot{margin-top:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.runFoot button{height:36px;font-size:13px}
+.runFoot small{font-size:13px;color:#607067}
+@media(max-width:600px){#pickupBoard{padding:14px}.runItem b{width:100%}.runItem span{font-size:13px}.runHead{gap:6px}#pickupBoard #dispatch{font-size:13px;padding:0 9px}}
+</style>
+<section id=pickupBoard>
+<div class=boardHead><div><h2>Worker progress</h2><p id=feedStatus>Checking for updates…</p></div><button id=dispatch>@icon(qr-code) Worker lists</button></div>
+<div id=workerRuns aria-live=polite></div>
+</section>

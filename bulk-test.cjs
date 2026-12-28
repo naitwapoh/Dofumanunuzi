@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.route('**/supabase.js',route=>route.fulfill({contentType:'application/javascript',body:`
    const supabase={createClient:()=>({
     auth:{getSession:()=>new Promise(resolve=>window.resume=()=>resolve({data:{session:{user:{id:'local'}}}})),onAuthStateChange(){}},
-    channel(){return this},on(){return this},subscribe(){},from(){return this},select(){return this},eq(){return this},
+    channel(){return this},on(){return this},subscribe(){},from(){return this},select(){return this},eq(){return this},gt(){return this},order:async()=>({data:[]}),
     maybeSingle:()=>new Promise(resolve=>window.finish=()=>resolve({data:null}))
    })}
   `}))

@@ -23,14 +23,14 @@ const origin=process.argv[2]||'https://dofumanunuzi.vercel.app/'
  const u=new URL(route.request().url())
  if(u.origin!==new URL(origin).origin)return route.abort()
  if(u.pathname==='/supabase.js')return route.fulfill({contentType:'application/javascript',body:`
- const supabase={createClient:()=>({
+ const events=new BroadcastChannel('simulated-changes');const supabase={createClient:()=>({
  auth:{getSession:async()=>({data:{session:{user:{id:'local'}}}}),onAuthStateChange(){}},
- channel(){return this},on(){return this},subscribe(){},from(){return this},select(){return this},eq(){return this},
- maybeSingle:async()=>({data:null}),order:async()=>({data:[]}),
+ channel(){return this},on(type,filter,fn){if(filter.table==='dofu_pickups')events.onmessage=fn;return this},subscribe(fn){fn('SUBSCRIBED')},from(){return this},select(){return this},eq(){return this},gt(){return this},
+ maybeSingle:async()=>({data:null}),order:async()=>{const row=await storeTestList('read');return {data:row&&!row.revoked?[row]:[]}},
  insert(payload){this.action='create';this.payload=payload;return this},
  update(){this.action='revoke';return this},
  async single(){const data=await storeTestList(this.action,this.payload);this.action=null;return {data}},
- async rpc(name,params){return {data:await storeTestList('rpc',params)}}
+ async rpc(name,params){const data=await storeTestList('rpc',params);if(params.p_index!==null)events.postMessage('change');return {data}}
  })}
  `})
  if(!process.argv[2])return route.fulfill({path:'.'+(u.pathname==='/'?'/index.html':u.pathname)})
@@ -50,6 +50,8 @@ const origin=process.argv[2]||'https://dofumanunuzi.vercel.app/'
  await w.goto(url)
  await w.waitForSelector('#workerTasks input')
  assert(!await w.isVisible('#login')&&!await w.isVisible('#app'))
+ await p.click('#leaveList')
+ await p.waitForSelector('.runState.none')
  const first=w.locator('#workerTasks input').first()
  await w.click('[data-edit="0"]')
  await w.fill('#qtyActual','1.1')
@@ -58,7 +60,9 @@ const origin=process.argv[2]||'https://dofumanunuzi.vercel.app/'
  assert.equal(await w.textContent('#qtyRemaining'),'Remaining 0.625')
  await w.click('#qtyForm .primary')
  await w.waitForSelector('#workerTasks .partial')
- await p.evaluate(()=>pollAdmin())
+ await p.waitForSelector('.runState.some',{timeout:3500})
+ assert.equal(await p.locator('.runItem em').first().textContent(),'0.625 remaining')
+ await p.click('.runFoot button')
  assert.equal(await p.locator('#adminTasks .due').first().textContent(),'0.625')
  assert.match(await p.textContent('#listProgress'),/1 partial/)
  await w.reload()
@@ -71,8 +75,13 @@ const origin=process.argv[2]||'https://dofumanunuzi.vercel.app/'
  await first.click();await w.waitForSelector('text=1 of 2 purchased')
  await p.evaluate(()=>pollAdmin())
  assert.match(await p.textContent('#listProgress'),/^1 of 2 purchased in full/)
+ await w.locator('#workerTasks input').last().click()
+ await p.waitForSelector('.runState.all',{timeout:3500})
+ await w.locator('#workerTasks input').last().click()
+ await p.waitForSelector('.runState.some',{timeout:3500})
  await w.reload();await w.waitForSelector('#workerTasks input:checked')
  await first.click();await w.waitForSelector('text=0 of 2 purchased')
+ await p.waitForSelector('.runState.none',{timeout:3500})
  p.on('dialog',d=>d.accept())
  await p.click('#revoke');await p.waitForSelector('text=Link revoked')
  await w.reload();await w.waitForSelector('text=List unavailable')

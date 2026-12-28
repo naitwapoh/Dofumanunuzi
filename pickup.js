@@ -83,6 +83,7 @@ builder.onsubmit=async e=>{
  if(id!==requestId)return
  if(error)return listError(error)
  showList(row)
+ syncBoard()
 }
 let workerItems=[],editingQty=-1
 function taskRows(items,editable){
@@ -151,6 +152,7 @@ $('revoke').onclick=async()=>{
  if(currentList?.token!==token)return
  if(error)return listError(error)
  drawAdmin(row)
+ syncBoard()
 }
 async function pollAdmin(){
  if(!currentList||!lists.open||currentList.revoked||document.hidden)return

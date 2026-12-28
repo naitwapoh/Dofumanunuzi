@@ -19,6 +19,7 @@ async function start(){
  $('account').textContent=session.user.email
  client.auth.onAuthStateChange((event,s)=>{if(!s||s.user.id!==uid)location.reload()})
  client.channel('books').on('postgres_changes',{event:'*',schema:'public',table:'dofu_books',filter:'owner=eq.'+uid},refresh).subscribe(state=>{if(state==='SUBSCRIBED')refresh()})
+ startBoard()
  await refresh()
  setInterval(()=>{if(!document.hidden)refresh()},15000)
  window.addEventListener('focus',refresh)

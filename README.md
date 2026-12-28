@@ -25,3 +25,4 @@ Apply pickups.sql once after schema.sql on a fresh Supabase project. The product
 
 Run node pickup-test.cjs to decode the QR and exercise two browser tabs using isolated storage. No company data is accessed by this test.
 Apply quantities.sql after pickups.sql to enable total purchased and remaining quantities. This migration is already applied in production. Worker counts do not modify purchase amounts or office receipt flags.
+Run realtime.sql after pickups.sql on new projects. Production already publishes worker changes. The dashboard shows active lists with live progress and a periodic refresh fallback. Expired or revoked lists remain in Worker lists.
