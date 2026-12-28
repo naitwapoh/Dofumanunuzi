@@ -10,7 +10,7 @@ dialog{color:inherit;width:min(540px,95%);padding:24px}dialog::backdrop{backgrou
 @media(max-width:950px){.bar{align-items:start;flex-direction:column}.tools{width:100%}.search,.search input{width:100%}th,td{padding:12px 7px}.cards{gap:10px}article{padding:16px}}
 @media(max-width:740px){header .wrap{height:auto;flex-wrap:wrap;padding:14px 0}nav{order:3;width:100%}nav button{flex:1}.heading{margin:24px 0 18px}.heading p{display:none}h1{font-size:24px}.primary{padding:0 12px;font-size:13px}.cards{grid-template-columns:1fr 1fr;margin-bottom:18px}article:first-child{grid-column:1/-1}article strong{font-size:24px;margin-top:8px}.label{font-size:12px;gap:7px}.label .ic{width:31px;height:31px;padding:6px}.bar{padding:16px;gap:15px}.tools{flex-wrap:wrap}.tools select{flex:1;width:40%}input,select{font-size:16px}.tools select{font-size:13px}thead{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:1fr auto;padding:14px;gap:5px;border-top:1px solid var(--line)}td{border:none;padding:0;max-width:none;font-size:13px}td:nth-child(even){text-align:right}td:before{content:attr(data-name);color:#748179}td:last-child{grid-column:2;grid-row:3;justify-self:end}.empty{padding:26px 12px}dialog{padding:16px}.grid{gap:12px}.brand{font-size:16px}footer{flex-wrap:wrap}}
 dialog{max-height:92dvh;overflow-y:auto}td:last-child{max-width:none}td.row{justify-content:flex-end} @media(max-width:740px){tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-</style>
+.pickup{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:15px}.pickup input{width:20px;height:20px;margin:0;accent-color:var(--green)}.collector{display:block;color:#50655b;font-size:13px;margin-top:5px}</style>
 <style>
 #login{width:min(410px,92%);margin:6vh auto;padding:28px;text-align:center}#login img{width:144px;border-radius:18px}#login label{margin:16px 0;text-align:left}#login button{width:100%;margin-top:10px}#login h1{font-size:25px;margin:12px 0}#feedback{color:#975217}#status{font-weight:700}body{--green:#20221f;background:#f6f5f1}nav .active{background:#fff0ce}article:first-child{background:#22231f}.rings{filter:sepia(1)}
 </style>
@@ -26,6 +26,8 @@ dialog{max-height:92dvh;overflow-y:auto}td:last-child{max-width:none}td.row{just
 <dialog id=modal><div class=row><h2 id=dialogTitle></h2><button class=plain id=closeBtn aria-label=Close>@icon(x)</button></div><form id=entry><div class=grid>
 <label class=wide>Material name<input name=item required maxlength=120 pattern=".*\S.*"></label><label class=wide>Date of purchase<input name=day type=date required></label>
 <label>Quantity<input name=qty type=number required min=.001 step=.001 max=999999999></label><label>Unit cost<input name=cost type=number required min=0 step=.01 max=999999999999></label>
+<label class="wide pickup"><input type=checkbox id=town>Pickup in town</label>
+<label class=wide id=collector hidden>Person sent to collect materials<input name=worker required disabled maxlength=120 pattern=".*\S.*" autocomplete=off></label>
 </div>
 <div class=row style="flex-wrap:wrap"><b id=total aria-live=polite></b><button class=primary>Save purchase</button></div></form>
 <form id=prefs hidden><div class=row><span id=account style="overflow-wrap:anywhere"></span><button type=button id=logout>Sign out</button></div><p>Currency applies to all purchases. Changing it leaves amounts unchanged.</p><div class=grid><label class=wide>Currency code<input name=currency required pattern="[a-zA-Z]{3}" maxlength=3></label><button class=primary>Save settings</button></div><hr><h2>Restore backup</h2><p>Restore a MANUNUZI backup file to replace records on all devices for this account.</p><br><input style="width:100%" type=file id=restore accept=".json"></form></dialog>
@@ -37,7 +39,7 @@ $('wood').innerHTML=Array.from({length:29},(_,i)=>'<ellipse cx="'+(110+i*.7)+'" 
 CLOUD_SCRIPT
 function render(){
 let today=new Date(),q=$('query').value.trim().toLowerCase(),m=date(today).slice(0,7),prev=date(new Date(today.getFullYear(),today.getMonth()-1,1)).slice(0,7)
-view=data.rows.filter(r=>r.day.startsWith(['',m,prev,m.slice(0,4)][$('period').selectedIndex])&&fields.map(k=>r[k]).join(' ').toLowerCase().includes(q)).sort((a,b)=>b.day.localeCompare(a.day))
+view=data.rows.filter(r=>r.day.startsWith(['',m,prev,m.slice(0,4)][$('period').selectedIndex])&&[...fields,'worker'].map(k=>r[k]).join(' ').toLowerCase().includes(q)).sort((a,b)=>b.day.localeCompare(a.day))
 $('spent').textContent=money(sum(view));$('count').textContent=view.length;$('materials').textContent=new Set(view.map(r=>r.item.trim().toLowerCase())).size
 $('exportBtn').disabled=!view.length;$('empty').hidden=!!view.length;$('first').hidden=!!data.rows.length
 $('emptyTitle').textContent=data.rows.length?'No matching purchases':'No purchases yet';$('hint').textContent=data.rows.length?'Try another search or date range.':'Add your first purchase to start tracking costs.'
@@ -48,16 +50,20 @@ $('results').innerHTML=!view.length?'':report?['item'].map(k=>{
 let groups=new Map()
 for(const r of view){let name=r[k]||'Unspecified';groups.set(name,(groups.get(name)||0)+amount(r))}
 return '<div class=report><h2>By material</h2>'+[...groups].sort((a,b)=>b[1]-a[1]).map(([name,n])=>`<br><div class=row><span>${esc(name)}</span><b>${money(n)}</b></div><div class=track><div style="width:${100*n/(sum(view)||1)}%"></div></div>`).join('')+'</div>'}).join(''):
-'<table><thead><tr><th>Material name</th><th>Date of purchase</th><th>Quantity</th><th>Unit cost</th><th>Amount</th><th></th></tr></thead><tbody>'+view.map((r,i)=>`<tr><td><b>${esc(r.item)}</b></td><td>${esc(r.day)}</td><td data-name="Qty ">${esc(r.qty)}</td><td data-name="Unit cost ">${money(r.cost*100)}</td><td><b>${money(amount(r))}</b></td><td class=row><button aria-label="Edit purchase" onclick="openForm(view[${i}])">@icon(pencil)</button><button class=danger aria-label="Delete purchase" onclick="removeRow(${i})">@icon(trash-2)</button></td></tr>`).join('')+'</tbody></table>'
+'<table><thead><tr><th>Material name</th><th>Date of purchase</th><th>Quantity</th><th>Unit cost</th><th>Amount</th><th></th></tr></thead><tbody>'+view.map((r,i)=>`<tr><td><b>${esc(r.item)}</b>${r.worker?'<span class=collector>Town pickup · '+esc(r.worker)+'</span>':''}</td><td>${esc(r.day)}</td><td data-name="Qty ">${esc(r.qty)}</td><td data-name="Unit cost ">${money(r.cost*100)}</td><td><b>${money(amount(r))}</b></td><td class=row><button aria-label="Edit purchase" onclick="openForm(view[${i}])">@icon(pencil)</button><button class=danger aria-label="Delete purchase" onclick="removeRow(${i})">@icon(trash-2)</button></td></tr>`).join('')+'</tbody></table>'
 }
 function removeRow(i){if(confirm('Delete purchase for '+view[i].item+'?'))save({...data,rows:data.rows.filter(r=>r!==view[i])})}
 function openForm(r){
 editing=r;form.hidden=false;$('prefs').hidden=true;$('dialogTitle').textContent=r?'Edit purchase':'Add purchase'
 for(let k of fields)form.elements[k].value=({day:date(new Date()),qty:1,...r})[k]??''
+$('town').checked=Boolean(r?.worker)
+form.elements.worker.value=r?.worker||''
 form.oninput();dialog.showModal()
 }
-form.oninput=()=>{$('total').textContent='Amount '+money(amount({qty:form.elements.qty.value,cost:form.elements.cost.value}))}
-form.onsubmit=e=>{e.preventDefault();let r=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));r={...editing,...r};if(!Number.isSafeInteger(amount(r)))return alert('Amount too large.')
+form.oninput=()=>{
+$('collector').hidden=form.elements.worker.disabled=!$('town').checked
+$('total').textContent='Amount '+money(amount({qty:form.elements.qty.value,cost:form.elements.cost.value}))}
+form.onsubmit=e=>{e.preventDefault();let r=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));r={...editing,...r};if(!$('town').checked)delete r.worker;if(!Number.isSafeInteger(amount(r)))return alert('Amount too large.')
 save({...data,rows:editing?data.rows.map(x=>x===editing?r:x):[r,...data.rows]})}
 $('add').onclick=$('first').onclick=()=>openForm(null)
 $('closeBtn').onclick=()=>dialog.close()
@@ -70,7 +76,7 @@ $('backup').onclick=()=>download(JSON.stringify(data),'json')
 $('restore').onchange=async e=>{let file=e.target.files[0];if(!file)return
 try{let d=JSON.parse(await file.text());if(!/^[A-Z]{3}$/.test(d.currency)||!Array.isArray(d.rows)||!d.rows.every(r=>fields.every(k=>typeof r[k]==='string')&&r.item&&/^\d{4}-\d\d-\d\d$/.test(r.day)&&+r.qty>0&&+r.cost>=0&&Number.isSafeInteger(amount(r))))throw Error()
 if(confirm('Replace current records with '+d.rows.length+' purchases from backup?'))save(d)}catch{alert('Invalid MANUNUZI backup file.')}e.target.value=''}
-$('exportBtn').onclick=()=>download('\uFEFF'+[['Material name','Date of purchase','Quantity','Unit cost','Amount ('+data.currency+')'],...view.map(r=>[...fields.map(k=>r[k]),amount(r)/100])].map(row=>row.map(v=>'"'+String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv')
+$('exportBtn').onclick=()=>download('\uFEFF'+[['Material name','Date of purchase','Quantity','Unit cost','Amount ('+data.currency+')','Town pickup by'],...view.map(r=>[...fields.map(k=>r[k]),amount(r)/100,r.worker||''])].map(row=>row.map(v=>'"'+String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv')
 start()
 </script></html>
 
