@@ -3,7 +3,7 @@ const origin=process.argv[2]||'https://dofumanunuzi.vercel.app/'
 ;(async()=>{
  const browser=await chromium.launch({channel:'msedge'})
  try{
- const ctx=await browser.newContext({viewport:{width:360,height:760}})
+ const ctx=await browser.newContext({serviceWorkers:"block",viewport:{width:360,height:760}})
  let list
  await ctx.exposeFunction('storeTestList',(action,args)=>{
  if(action==='create')list={...args,token:crypto.randomUUID(),created:new Date().toISOString(),expires:new Date(Date.now()+1e7).toISOString()}
@@ -89,3 +89,4 @@ const origin=process.argv[2]||'https://dofumanunuzi.vercel.app/'
  console.log('QR decoded, scope, purchase checks, progress, reload, undo and revocation passed in isolation')
  }finally{await browser.close()}
 })()
+

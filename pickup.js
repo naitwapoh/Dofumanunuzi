@@ -1,5 +1,5 @@
 const lists=$('lists'),builder=$('listBuilder')
-let candidates=[],currentList=null,requestId=0,shareUrl='',workerBusy=false,workerReading=false,workerVersion=0
+let candidates=[],currentList=null,requestId=0,shareUrl='',workerBusy=false
 const bought=t=>t.done?Number(t.qty):Number(t.bought||0)
 const remaining=(t,n=bought(t))=>(Math.round(Number(t.qty)*1000)-Math.round(n*1000))/1000
 const progressText=items=>{
@@ -117,7 +117,7 @@ $('qtyActual').oninput=()=>{
 $('qtyCancel').onclick=()=>$('qtyDialog').close()
 $('qtyForm').onsubmit=e=>{
  e.preventDefault()
- workerSync(editingQty,null,$('qtyActual').valueAsNumber)
+ changeQuantity(editingQty,$('qtyActual').valueAsNumber)
 }
 function showList(row){
  listScreen('listDetail',row.worker)
@@ -163,60 +163,6 @@ async function pollAdmin(){
  $('shareError').textContent=''
  drawAdmin(row)
 }
-function workerClosed(){
- $('qtyDialog').close()
- $('workerTasks').replaceChildren()
- $('workerHint').hidden=true
- $('workerProgress').textContent='List unavailable'
- $('workerMessage').textContent='This link is invalid, expired or revoked. Ask the office for a new QR code.'
- $('workerExpiry').textContent=''
-}
-async function workerSync(index=null,done=null,actual=null){
- const change=index!==null
- if(workerBusy||(!change&&workerReading))return
- if(change){$('qtyForm').inert=true;workerBusy=true;workerVersion++;$('workerTasks').inert=true;$('workerMessage').textContent='Saving…'}
- else workerReading=true
- const version=workerVersion
- try{
-  const {data:row,error}=actual!==null?await client.rpc('dofu_quantity',{p_token:pickupToken,p_index:index,p_qty:actual}):await client.rpc('dofu_check',{p_token:pickupToken,p_index:index,p_done:done})
-  if(version!==workerVersion)return
-  if(error)throw error
-  if(!row)return workerClosed()
-  $('workerHint').hidden=false
-  $('workerProgress').textContent=progressText(row.items)
-  workerItems=row.items
-  if(change)$('qtyDialog').close()
-  const content=taskRows(row.items,true)
-  if(change||$('workerTasks').dataset.version!==JSON.stringify(row.items)){
-   $('workerTasks').innerHTML=content
-   $('workerTasks').dataset.version=JSON.stringify(row.items)
-  }
-  $('workerExpiry').textContent='Expires '+localTime(row.expires)
-  $('workerMessage').textContent=change?'Saved':''
- }catch{
-  if(version!==workerVersion)return
-  if(change)$('qtyDialog').close()
-  $('workerMessage').textContent=change?'Save not confirmed. Reconnecting…':'Unable to connect. Retrying…'
-  $('workerTasks').replaceChildren()
-  delete $('workerTasks').dataset.version
- }finally{
-  if(change){$('qtyForm').inert=false;workerBusy=false;$('workerTasks').inert=false}else workerReading=false
- }
-}
-async function workerStart(){
- $('loading').hidden=true
- $('workerPage').hidden=false
- if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pickupToken))return workerClosed()
- $('workerMessage').textContent='Loading checklist…'
- $('workerTasks').onchange=e=>{
-  const index=Number(e.target.dataset.index)
-  workerSync(index,null,e.target.checked?Number(workerItems[index].qty):0)
- }
- $('workerTasks').onclick=e=>{
-  const button=e.target.closest('button[data-edit]')
-  if(button)editActual(Number(button.dataset.edit))
- }
- await workerSync()
-}
+WORKER_SYNC
 window.addEventListener('hashchange',()=>location.reload())
 setInterval(()=>{if(!document.hidden){if(workerMode)workerSync();else pollAdmin()}},5000)

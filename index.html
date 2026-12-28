@@ -300,7 +300,7 @@ button.task{height:auto;width:100%;white-space:normal;text-align:left;border:0;b
 #qrPanel{text-align:center}
 #qrPanel .row{justify-content:center}
 #workerProgress,#listProgress{display:block;margin-top:15px}
-#shareError,#workerMessage{color:#91531b}
+#workerMessage{background:#fff5df;padding:10px 12px;border-radius:9px}#workerMessage.synced{background:#e6f4ec;color:#13503a}#shareError,#workerMessage{color:#91531b}
 @media(max-width:620px){#dispatch{margin:4px 0 0;width:100%}#lists .task{font-size:15px}}
 </style>
 <dialog id=lists>
@@ -377,14 +377,14 @@ button.task{height:auto;width:100%;white-space:normal;text-align:left;border:0;b
   <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
 </svg>
  Share</button></div>
-<p>Anyone with this link can check or uncheck items until it expires or you revoke it.</p></div>
+<p>Open online first and wait for “Ready offline”. Anyone with this link can check or uncheck items until it expires or you revoke it.</p></div>
 <p id=expires></p><b id=listProgress></b><div id=adminTasks></div>
 <button style="margin:16px auto" class=danger id=revoke>Revoke link</button></div>
 <button id=backLists hidden style="margin-top:16px">All worker lists</button>
 </dialog>
 <section id=workerPage hidden><header><img src="logo.png" width=58 height=58 alt="DOFU Furniture"><h1>Pickup checklist</h1></header>
-<p id=workerHint>Tick an item if you bought the full quantity. For a partial purchase, tap Enter quantity.</p>
-<b id=workerProgress></b><div id=workerTasks></div><p role=status id=workerMessage></p><small id=workerExpiry></small></section>
+<p role=status id=workerMessage></p><button id=syncNow hidden>Retry sync</button><p id=workerHint>Tick an item if you bought the full quantity. For a partial purchase, tap Enter quantity.</p>
+<b id=workerProgress></b><div id=workerTasks></div><small id=workerExpiry></small></section>
 
 <style>
 .pickLine{border-bottom:1px solid var(--line);padding:14px 0}
@@ -2978,7 +2978,7 @@ var qrcode = function() {
 }));
 
 const lists=$('lists'),builder=$('listBuilder')
-let candidates=[],currentList=null,requestId=0,shareUrl='',workerBusy=false,workerReading=false,workerVersion=0
+let candidates=[],currentList=null,requestId=0,shareUrl='',workerBusy=false
 const bought=t=>t.done?Number(t.qty):Number(t.bought||0)
 const remaining=(t,n=bought(t))=>(Math.round(Number(t.qty)*1000)-Math.round(n*1000))/1000
 const progressText=items=>{
@@ -3096,7 +3096,7 @@ $('qtyActual').oninput=()=>{
 $('qtyCancel').onclick=()=>$('qtyDialog').close()
 $('qtyForm').onsubmit=e=>{
  e.preventDefault()
- workerSync(editingQty,null,$('qtyActual').valueAsNumber)
+ changeQuantity(editingQty,$('qtyActual').valueAsNumber)
 }
 function showList(row){
  listScreen('listDetail',row.worker)
@@ -3142,61 +3142,152 @@ async function pollAdmin(){
  $('shareError').textContent=''
  drawAdmin(row)
 }
+const pickupPrefix='dofu.offline.v1.'
+const pickupKey=pickupPrefix+pickupToken
+let verified=false,record=null,closed=false,canStore=true,shellReady=false,connectionLost=!navigator.onLine,renderedItems='',savingError=false
+function readStored(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(pickupKey))
+  return saved&&Array.isArray(saved.items)&&saved.pending&&Number.isFinite(Date.parse(saved.expires))?saved:null
+ }catch{return null}
+}
+function storeList(){
+ try{
+  localStorage.setItem(pickupKey,JSON.stringify(record))
+  canStore=true
+ }catch{canStore=false}
+}
+function expireOldLists(){
+ try{
+  for(const key of Object.keys(localStorage)){
+   if(!key.startsWith(pickupPrefix))continue
+   try{if(Date.parse(JSON.parse(localStorage.getItem(key)).expires)<=Date.now())localStorage.removeItem(key)}catch{}
+  }
+ }catch{}
+}
 function workerClosed(){
+ closed=true
+ record=null
+ try{localStorage.removeItem(pickupKey)}catch{}
  $('qtyDialog').close()
  $('workerTasks').replaceChildren()
  $('workerHint').hidden=true
  $('workerProgress').textContent='List unavailable'
  $('workerMessage').textContent='This link is invalid, expired or revoked. Ask the office for a new QR code.'
  $('workerExpiry').textContent=''
+ $('syncNow').hidden=true
 }
-async function workerSync(index=null,done=null,actual=null){
- const change=index!==null
- if(workerBusy||(!change&&workerReading))return
- if(change){$('qtyForm').inert=true;workerBusy=true;workerVersion++;$('workerTasks').inert=true;$('workerMessage').textContent='Saving…'}
- else workerReading=true
- const version=workerVersion
- try{
-  const {data:row,error}=actual!==null?await client.rpc('dofu_quantity',{p_token:pickupToken,p_index:index,p_qty:actual}):await client.rpc('dofu_check',{p_token:pickupToken,p_index:index,p_done:done})
-  if(version!==workerVersion)return
-  if(error)throw error
-  if(!row)return workerClosed()
-  $('workerHint').hidden=false
-  $('workerProgress').textContent=progressText(row.items)
-  workerItems=row.items
-  if(change)$('qtyDialog').close()
-  const content=taskRows(row.items,true)
-  if(change||$('workerTasks').dataset.version!==JSON.stringify(row.items)){
-   $('workerTasks').innerHTML=content
-   $('workerTasks').dataset.version=JSON.stringify(row.items)
-  }
-  $('workerExpiry').textContent='Expires '+localTime(row.expires)
-  $('workerMessage').textContent=change?'Saved':''
- }catch{
-  if(version!==workerVersion)return
-  if(change)$('qtyDialog').close()
-  $('workerMessage').textContent=change?'Save not confirmed. Reconnecting…':'Unable to connect. Retrying…'
-  $('workerTasks').replaceChildren()
-  delete $('workerTasks').dataset.version
- }finally{
-  if(change){$('qtyForm').inert=false;workerBusy=false;$('workerTasks').inert=false}else workerReading=false
+function showSync(){
+ if(closed)return
+ const offline=connectionLost||!navigator.onLine
+ const pending=record&&Object.keys(record.pending).length
+ let message
+ if(!record)message=offline?'Connect to the internet to download this list for the first time.':'Loading checklist…'
+ else if(!canStore)message='Device storage unavailable. Keep this page open and online until changes sync.'
+ else if(pending)message=(offline?'Offline · ':'')+'Saved on this device · '+pending+' awaiting sync. '+(offline?'Reopen this list online before expiry.':'Syncing with the office…')
+ else if(offline)message='Offline · All changes synced before disconnecting.'
+ else message=verified?'Synced with office':'Checking for updates…'
+ if(record&&canStore)message+=shellReady?' · Ready offline':' · Keep this tab open for offline use'
+ if(savingError&&record)message+=' · Sync failed. Retry online.'
+ $('workerMessage').textContent=message
+ $('workerMessage').classList.toggle('synced',!!record&&!offline&&!pending&&canStore&&!savingError)
+ $('syncNow').hidden=!offline&&!savingError
+}
+function paintList(){
+ if(!record)return showSync()
+ if(Date.parse(record.expires)<=Date.now())return workerClosed()
+ workerItems=record.items.map((t,i)=>{
+  const qty=record.pending[i]?.qty
+  return qty===undefined?t:{...t,bought:qty,done:qty===Number(t.qty)}
+ })
+ $('workerProgress').textContent=progressText(workerItems)
+ const signature=JSON.stringify(workerItems)
+ if(signature!==renderedItems){
+  $('workerTasks').innerHTML=taskRows(workerItems,true)
+  renderedItems=signature
  }
+ $('workerExpiry').textContent='Sync before '+localTime(record.expires)
+ showSync()
+}
+function changeQuantity(index,qty){
+ if(!record||closed)return
+ if(Date.parse(record.expires)<=Date.now())return workerClosed()
+ const prior=readStored()
+ if(canStore&&prior)record=prior
+ record.pending[index]={qty,id:crypto.randomUUID()}
+ storeList()
+ $('qtyDialog').close()
+ paintList()
+ workerSync()
+}
+async function workerSync(){
+ if(closed||workerBusy)return
+ if(record&&Date.parse(record.expires)<=Date.now())return workerClosed()
+ if(!navigator.onLine){connectionLost=true;return showSync()}
+ workerBusy=true
+ try{
+  do{
+   const index=record&&Object.keys(record.pending)[0]
+   const next=index!=null?record.pending[index]:null
+   const request=next?client.rpc('dofu_quantity',{p_token:pickupToken,p_index:Number(index),p_qty:next.qty}):client.rpc('dofu_check',{p_token:pickupToken,p_index:null,p_done:null})
+   const {data:row,error}=await (request.abortSignal?request.abortSignal(AbortSignal.timeout(12000)):request)
+   if(closed)return
+   if(error)throw error
+   if(!row)return workerClosed()
+   const pending=(canStore&&readStored()||record)?.pending||{}
+   if(next&&pending[index]?.id===next.id)delete pending[index]
+   record={items:row.items,expires:row.expires,pending}
+   verified=true;connectionLost=false
+   savingError=false
+   storeList()
+   paintList()
+  }while(record&&Object.keys(record.pending).length&&navigator.onLine)
+ }catch{
+  connectionLost=true
+  savingError=navigator.onLine
+  showSync()
+ }finally{workerBusy=false}
+}
+async function prepareShell(){
+ if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return
+ try{
+  await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'})
+  await navigator.serviceWorker.ready
+  shellReady=true
+  showSync()
+ }catch{shellReady=false;showSync()}
 }
 async function workerStart(){
  $('loading').hidden=true
  $('workerPage').hidden=false
  if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pickupToken))return workerClosed()
- $('workerMessage').textContent='Loading checklist…'
+ expireOldLists()
+ record=readStored()
+ paintList()
+ prepareShell()
  $('workerTasks').onchange=e=>{
   const index=Number(e.target.dataset.index)
-  workerSync(index,null,e.target.checked?Number(workerItems[index].qty):0)
+  changeQuantity(index,e.target.checked?Number(workerItems[index].qty):0)
  }
  $('workerTasks').onclick=e=>{
   const button=e.target.closest('button[data-edit]')
   if(button)editActual(Number(button.dataset.edit))
  }
+ $('syncNow').onclick=workerSync
+ window.addEventListener('online',workerSync)
+ window.addEventListener('offline',()=>{connectionLost=true;showSync()})
+ window.addEventListener('pageshow',()=>{if(!closed)workerSync()})
+ window.addEventListener('storage',e=>{
+  if(e.key!==pickupKey||closed)return
+  if(!e.newValue)return workerClosed()
+  record=readStored()
+  paintList()
+ })
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)workerSync()})
  await workerSync()
 }
+
+
 window.addEventListener('hashchange',()=>location.reload())
 setInterval(()=>{if(!document.hidden){if(workerMode)workerSync();else pollAdmin()}},5000)
 

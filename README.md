@@ -26,3 +26,9 @@ Apply pickups.sql once after schema.sql on a fresh Supabase project. The product
 Run node pickup-test.cjs to decode the QR and exercise two browser tabs using isolated storage. No company data is accessed by this test.
 Apply quantities.sql after pickups.sql to enable total purchased and remaining quantities. This migration is already applied in production. Worker counts do not modify purchase amounts or office receipt flags.
 Run realtime.sql after pickups.sql on new projects. Production already publishes worker changes. The dashboard shows active lists with live progress and a periodic refresh fallback. Expired or revoked lists remain in Worker lists.
+
+## Offline worker mode
+
+Deploy the full dist directory including sw.js over HTTPS. Open the worker link online in a regular browser on the phone and wait for Ready offline before leaving. Use the same browser and link offline. Only the worker checklist and queued changes are stored locally. The page must be open again online before expiry to send changes to the office. Clearing site data removes unsent work. A revoked link is blocked on reconnection. Use one worker device per link to avoid conflicting edits. The administrator dashboard requires internet.
+
+Run node offline-test.cjs after npm run build. This checks the real browser cache, offline reopening and reconnection with an isolated mock database.
