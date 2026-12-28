@@ -1,6 +1,12 @@
 const lists=$('lists'),builder=$('listBuilder')
 let candidates=[],currentList=null,requestId=0,shareUrl='',workerBusy=false,workerReading=false,workerVersion=0
-const progressText=items=>items.filter(t=>t.done).length+' of '+items.length+' purchased'
+const bought=t=>t.done?Number(t.qty):Number(t.bought||0)
+const remaining=(t,n=bought(t))=>(Math.round(Number(t.qty)*1000)-Math.round(n*1000))/1000
+const progressText=items=>{
+ const full=items.filter(t=>remaining(t)===0).length
+ const partial=items.filter(t=>remaining(t)>0&&bought(t)>0).length
+ return full+' of '+items.length+' purchased in full · '+partial+' partial · '+(items.length-full-partial)+' not bought'
+}
 const localTime=stamp=>new Date(stamp).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})
 function listScreen(panel,title){
  requestId++
@@ -78,8 +84,39 @@ builder.onsubmit=async e=>{
  if(error)return listError(error)
  showList(row)
 }
+let workerItems=[],editingQty=-1
 function taskRows(items,editable){
- return items.map((t,i)=>'<label class="task'+(t.done?' done':'')+'">'+(editable?'<input type="checkbox" data-index="'+i+'" '+(t.done?'checked':'')+'>':(t.done?'✓':'○'))+'<span>'+esc(t.item)+'</span><strong>Qty '+esc(t.qty)+'</strong></label>').join('')
+ return items.map((t,i)=>{
+  const n=bought(t),left=remaining(t)
+  const state=left===0?'done':n>0?'partial':''
+  const status=left===0?'Purchased':n>0?'Partial':'Pending'
+  return `<div class="pickLine"><label class="task ${state}">
+  ${editable?'<input type="checkbox" data-index="'+i+'" '+(left===0?'checked':'')+'>':''}
+  <span>${esc(t.item)}</span><strong>${status}</strong></label>
+  <div class=qtyDetails><div>Requested<b>${Number(t.qty)}</b></div><div>Purchased<b>${n}</b></div><div>Remaining<b class="${left?'due':''}">${left}</b></div></div>
+  ${editable?'<button type=button data-edit="'+i+'">'+(n?'Update quantity':'Enter quantity')+'</button>':''}</div>`
+ }).join('')
+}
+function editActual(i){
+ const t=workerItems[i]
+ editingQty=i
+ $('qtyTitle').textContent=t.item
+ $('qtySummary').textContent='Requested '+Number(t.qty)+' · Already recorded '+bought(t)
+ $('qtyActual').max=t.qty
+ $('qtyActual').value=bought(t)
+ $('qtyActual').oninput()
+ $('qtyDialog').showModal()
+ $('qtyActual').focus()
+ $('qtyActual').select()
+}
+$('qtyActual').oninput=()=>{
+ const input=$('qtyActual')
+ $('qtyRemaining').textContent=input.validity.valid?'Remaining '+remaining(workerItems[editingQty],input.valueAsNumber):'Enter 0 to '+input.max+' with up to 3 decimal places.'
+}
+$('qtyCancel').onclick=()=>$('qtyDialog').close()
+$('qtyForm').onsubmit=e=>{
+ e.preventDefault()
+ workerSync(editingQty,null,$('qtyActual').valueAsNumber)
 }
 function showList(row){
  listScreen('listDetail',row.worker)
@@ -125,25 +162,28 @@ async function pollAdmin(){
  drawAdmin(row)
 }
 function workerClosed(){
+ $('qtyDialog').close()
  $('workerTasks').replaceChildren()
  $('workerHint').hidden=true
  $('workerProgress').textContent='List unavailable'
  $('workerMessage').textContent='This link is invalid, expired or revoked. Ask the office for a new QR code.'
  $('workerExpiry').textContent=''
 }
-async function workerSync(index=null,done=null){
+async function workerSync(index=null,done=null,actual=null){
  const change=index!==null
  if(workerBusy||(!change&&workerReading))return
- if(change){workerBusy=true;workerVersion++;$('workerTasks').inert=true;$('workerMessage').textContent='Saving…'}
+ if(change){$('qtyForm').inert=true;workerBusy=true;workerVersion++;$('workerTasks').inert=true;$('workerMessage').textContent='Saving…'}
  else workerReading=true
  const version=workerVersion
  try{
-  const {data:row,error}=await client.rpc('dofu_check',{p_token:pickupToken,p_index:index,p_done:done})
+  const {data:row,error}=actual!==null?await client.rpc('dofu_quantity',{p_token:pickupToken,p_index:index,p_qty:actual}):await client.rpc('dofu_check',{p_token:pickupToken,p_index:index,p_done:done})
   if(version!==workerVersion)return
   if(error)throw error
   if(!row)return workerClosed()
   $('workerHint').hidden=false
   $('workerProgress').textContent=progressText(row.items)
+  workerItems=row.items
+  if(change)$('qtyDialog').close()
   const content=taskRows(row.items,true)
   if(change||$('workerTasks').dataset.version!==JSON.stringify(row.items)){
    $('workerTasks').innerHTML=content
@@ -153,11 +193,12 @@ async function workerSync(index=null,done=null){
   $('workerMessage').textContent=change?'Saved':''
  }catch{
   if(version!==workerVersion)return
+  if(change)$('qtyDialog').close()
   $('workerMessage').textContent=change?'Save not confirmed. Reconnecting…':'Unable to connect. Retrying…'
   $('workerTasks').replaceChildren()
   delete $('workerTasks').dataset.version
  }finally{
-  if(change){workerBusy=false;$('workerTasks').inert=false}else workerReading=false
+  if(change){$('qtyForm').inert=false;workerBusy=false;$('workerTasks').inert=false}else workerReading=false
  }
 }
 async function workerStart(){
@@ -165,7 +206,14 @@ async function workerStart(){
  $('workerPage').hidden=false
  if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pickupToken))return workerClosed()
  $('workerMessage').textContent='Loading checklist…'
- $('workerTasks').onchange=e=>workerSync(Number(e.target.dataset.index),e.target.checked)
+ $('workerTasks').onchange=e=>{
+  const index=Number(e.target.dataset.index)
+  workerSync(index,null,e.target.checked?Number(workerItems[index].qty):0)
+ }
+ $('workerTasks').onclick=e=>{
+  const button=e.target.closest('button[data-edit]')
+  if(button)editActual(Number(button.dataset.edit))
+ }
  await workerSync()
 }
 window.addEventListener('hashchange',()=>location.reload())

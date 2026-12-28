@@ -11,7 +11,11 @@ const origin=process.argv[2]||'https://dofumanunuzi.vercel.app/'
  if(action==='rpc'){
   assert.equal(args.p_token,list.token)
   if(list.revoked)return null
-  if(args.p_index!==null)list.items[args.p_index].done=args.p_done
+  if(args.p_index!==null){
+   const t=list.items[args.p_index]
+   t.bought=args.p_qty
+   t.done=t.bought===Number(t.qty)
+  }
  }
  return list
  })
@@ -47,9 +51,26 @@ const origin=process.argv[2]||'https://dofumanunuzi.vercel.app/'
  await w.waitForSelector('#workerTasks input')
  assert(!await w.isVisible('#login')&&!await w.isVisible('#app'))
  const first=w.locator('#workerTasks input').first()
+ await w.click('[data-edit="0"]')
+ await w.fill('#qtyActual','1.1')
+ assert(await w.locator('#qtyActual').evaluate(el=>el.validity.rangeOverflow))
+ await w.fill('#qtyActual','0.375')
+ assert.equal(await w.textContent('#qtyRemaining'),'Remaining 0.625')
+ await w.click('#qtyForm .primary')
+ await w.waitForSelector('#workerTasks .partial')
+ await p.evaluate(()=>pollAdmin())
+ assert.equal(await p.locator('#adminTasks .due').first().textContent(),'0.625')
+ assert.match(await p.textContent('#listProgress'),/1 partial/)
+ await w.reload()
+ await w.waitForSelector('#workerTasks .partial')
+ await w.click('[data-edit="0"]')
+ await w.fill('#qtyActual','0.8')
+ await w.click('#qtyForm .primary')
+ await w.waitForSelector('#qtyDialog',{state:'hidden'})
+ assert.equal(await w.locator('#workerTasks .due').first().textContent(),'0.2')
  await first.click();await w.waitForSelector('text=1 of 2 purchased')
  await p.evaluate(()=>pollAdmin())
- assert.equal(await p.textContent('#listProgress'),'1 of 2 purchased')
+ assert.match(await p.textContent('#listProgress'),/^1 of 2 purchased in full/)
  await w.reload();await w.waitForSelector('#workerTasks input:checked')
  await first.click();await w.waitForSelector('text=0 of 2 purchased')
  p.on('dialog',d=>d.accept())

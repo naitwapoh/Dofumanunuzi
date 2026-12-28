@@ -41,5 +41,28 @@ button.task{height:auto;width:100%;white-space:normal;text-align:left;border:0;b
 <button id=backLists hidden style="margin-top:16px">All worker lists</button>
 </dialog>
 <section id=workerPage hidden><header><img src="logo.png" width=58 height=58 alt="DOFU Furniture"><h1>Pickup checklist</h1></header>
-<p id=workerHint>Check each material after buying the full quantity. Your changes are shared with the office.</p>
+<p id=workerHint>Tick an item if you bought the full quantity. For a partial purchase, tap Enter quantity.</p>
 <b id=workerProgress></b><div id=workerTasks></div><p role=status id=workerMessage></p><small id=workerExpiry></small></section>
+
+<style>
+.pickLine{border-bottom:1px solid var(--line);padding:14px 0}
+.pickLine .task{border:0;padding:5px 0;overflow-wrap:anywhere}
+.pickLine .task.done span{text-decoration:none}
+.pickLine .task.partial{color:#945219}
+.qtyDetails{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 4px;font-size:12px;color:#52665e}
+.qtyDetails b{display:block;font-size:17px;color:#192f29;overflow-wrap:anywhere}
+.qtyDetails .due{color:#9d5311}
+.pickLine button{width:100%;margin-top:12px}
+#qtyForm{display:grid;gap:16px}
+#qtyForm h2{overflow-wrap:anywhere}
+#qtyForm .row{flex-wrap:wrap}
+#qtyForm input{font-size:18px}
+</style>
+<dialog id=qtyDialog><form id=qtyForm>
+<h2 id=qtyTitle></h2>
+<div id=qtySummary></div>
+<label>Total purchased so far<input id=qtyActual type=number inputmode=decimal min=0 step=0.001 required></label>
+<small>Enter the total bought for this material, including earlier purchases.</small>
+<b id=qtyRemaining aria-live=polite></b>
+<div class=row><button type=button id=qtyCancel>Cancel</button><button class=primary>Save quantity</button></div>
+</form></dialog>

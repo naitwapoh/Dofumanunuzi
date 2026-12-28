@@ -24,3 +24,4 @@ After deployment add the exact production HTTPS origin to Supabase Authenticatio
 Apply pickups.sql once after schema.sql on a fresh Supabase project. The production database already has this migration. In Worker lists select pending purchases from the current view and create a 48-hour QR link. The link grants read and checkbox access to a snapshot of item names and quantities. Anyone with the link can use it until expiry or revocation. Changes to the original purchase records do not change that snapshot. Open a list to monitor progress. The office receipt check is independent.
 
 Run node pickup-test.cjs to decode the QR and exercise two browser tabs using isolated storage. No company data is accessed by this test.
+Apply quantities.sql after pickups.sql to enable total purchased and remaining quantities. This migration is already applied in production. Worker counts do not modify purchase amounts or office receipt flags.
