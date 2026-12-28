@@ -4,7 +4,9 @@ fs.writeFileSync('index.html',html+'<!--'+[read('lucide-static/LICENSE'),read('@
 
 fs.copyFileSync('node_modules/@supabase/supabase-js/dist/umd/supabase.js','supabase.js')
 fs.mkdirSync('dist',{recursive:true})
-for(const asset of ['index.html','logo.png','supabase.js'])fs.copyFileSync(asset,'dist/'+asset)
+fs.mkdirSync('dist/icons',{recursive:true})
+const assets=['index.html','logo.png','supabase.js','manifest.webmanifest','purchase.svg','favicon.ico',...fs.readdirSync('icons').filter(f=>f.endsWith('.png')).map(f=>'icons/'+f)]
+for(const asset of assets)fs.copyFileSync(asset,'dist/'+asset)
 const shellVersion=require('crypto').createHash('sha256')
-for(const file of ['index.html','logo.png','supabase.js'])shellVersion.update(fs.readFileSync(file))
-fs.writeFileSync('dist/sw.js',fs.readFileSync('offline-sw.js','utf8').replace('__VERSION__',shellVersion.digest('hex').slice(0,16)))
+for(const file of assets)shellVersion.update(fs.readFileSync(file))
+fs.writeFileSync('dist/sw.js',fs.readFileSync('offline-sw.js','utf8').replace('__ASSETS__',JSON.stringify(['/',...assets.map(a=>'/'+a)])).replace('__VERSION__',shellVersion.digest('hex').slice(0,16)))

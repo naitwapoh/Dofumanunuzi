@@ -1,4 +1,13 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>DOFU MANUNUZI</title>
+<meta name="theme-color" content="#090907">
+<meta name="apple-mobile-web-app-title" content="DOFU">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/purchase-32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/purchase.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/purchase-180.png">
 <style>
 @font-face{font-family:Manrope;src:url(data:font/woff2;base64,FONTDATA)}
 *{box-sizing:border-box}body{margin:0;color:#192f29;background:#f6f7f4;font:500 14px Manrope,Arial,sans-serif;--line:#e1e6df;--green:#175844}
@@ -186,6 +195,7 @@ if(confirm('Replace current records with '+d.rows.length+' purchases from backup
 $('exportBtn').onclick=()=>download('\uFEFF'+[['Material name','Date of purchase','Quantity','Unit cost','Amount ('+data.currency+')','Town pickup by','Receipt status'],...view.map(r=>[...fields.map(k=>r[k]),amount(r)/100,r.worker||'',received(r)?'Received':'Pending'])].map(row=>row.map(v=>'"'+String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv')
 PICKUP_JS
 BOARD_JS
+if(!workerMode&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{})
 ;(workerMode?workerStart():start()).catch(()=>{$('loadError').hidden=false;setTimeout(()=>location.reload(),15000)})
 </script></html>
 

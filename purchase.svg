@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>DOFU Manunuzi purchase bag</title>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2=".8" y2="1">
+  <stop stop-color="#ffdf91"/><stop offset=".56" stop-color="#f5c45d"/><stop offset="1" stop-color="#e7aa40"/>
+ </linearGradient>
+</defs>
+<rect width="512" height="512" rx="108" fill="#090907"/>
+<g id="mark">
+ <path d="M159 192V135L256 70L353 135V192" fill="none" stroke="#f8ca6b" stroke-width="34" stroke-linejoin="round"/>
+ <path d="M128 161H384Q410 161 413 189L436 400Q439 444 394 444H118Q73 444 76 400L99 189Q102 161 128 161Z" fill="url(#gold)"/>
+ <g fill="#090907">
+  <path d="M177 282V249Q177 211 215 211H297Q335 211 335 249V282Q310 287 303 318H209Q202 287 177 282Z"/>
+  <path d="M161 302Q184 302 188 324L191 342H321L324 324Q328 302 351 302Q376 302 373 328L365 359Q361 376 340 376H172Q151 376 147 359L139 328Q136 302 161 302Z"/>
+  <path d="M182 366H216L196 403H173ZM296 366H330L339 403H316Z"/>
+ </g>
+</g>
+</svg>

@@ -1,8 +1,8 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),http=require('http')
 const server=http.createServer((req,res)=>{
  const file=req.url==='/'?'/index.html':req.url
- if(!['/index.html','/sw.js','/supabase.js','/logo.png'].includes(file))return res.writeHead(404).end()
- res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':file.endsWith('.png')?'image/png':'text/html')
+ if(!/^\/(icons\/)?[a-z0-9.-]+$/.test(file)||!fs.existsSync('dist'+file))return res.writeHead(404).end()
+ res.setHeader('Content-Type',file.endsWith('.webmanifest')?'application/manifest+json':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.ico')?'image/x-icon':file.endsWith('.js')?'application/javascript':file.endsWith('.png')?'image/png':'text/html')
  res.end(fs.readFileSync('dist'+file))
 })
 ;(async()=>{

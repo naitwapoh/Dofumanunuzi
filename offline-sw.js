@@ -1,5 +1,5 @@
 const cacheName='dofu-shell-__VERSION__'
-const assets=['/','/index.html','/logo.png','/supabase.js']
+const assets=__ASSETS__
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
  await cache.addAll(assets.map(path=>new Request(path,{cache:'reload'})))
