@@ -3,3 +3,5 @@ let html=fs.readFileSync('source.html','utf8').replace('CLOUD_SCRIPT',()=>fs.rea
 fs.writeFileSync('index.html',html+'<!--'+[read('lucide-static/LICENSE'),read('@fontsource-variable/manrope/LICENSE')].join('\n').replaceAll('--','- -')+'-->')
 
 fs.copyFileSync('node_modules/@supabase/supabase-js/dist/umd/supabase.js','supabase.js')
+fs.mkdirSync('dist',{recursive:true})
+for(const asset of ['index.html','logo.png','supabase.js'])fs.copyFileSync(asset,'dist/'+asset)

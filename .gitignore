@@ -7,3 +7,4 @@ dofu-site/
 upgrade.cjs
 firebase.json
 .env*
+/dist/
