@@ -19,6 +19,14 @@ dialog{max-height:92dvh;overflow-y:auto}td:last-child{max-width:none}td.row{just
 #total{overflow-wrap:anywhere}
 #entry>.grid{margin:12px 0}
 @media(max-width:480px){#savePurchase{width:100%}.materialLine{padding:10px}.materialLine input{padding:0 8px}}
+
+#receiptFilters{display:flex;gap:6px;flex-wrap:wrap;padding:0 20px 16px}
+#receiptFilters button{font-size:13px;height:36px;padding:0 12px;border-radius:20px}
+#receiptFilters [aria-pressed=true]{background:#184d3e;color:white;border-color:#184d3e}
+.checkReceipt{display:flex;align-items:center;gap:7px;font-weight:650;color:#78501d;min-height:40px;cursor:pointer;width:fit-content}
+.checkReceipt input{width:20px;height:20px;accent-color:#175844;margin:0;cursor:pointer}
+.checkReceipt:has(:checked){color:#175844}
+@media(max-width:540px){#receiptFilters{padding:0 10px 14px}#receiptFilters button{padding:0 9px;font-size:12px}}
 </style>
 <style>
 #login{width:min(410px,92%);margin:6vh auto;padding:28px;text-align:center}#login img{width:144px;border-radius:18px}#login label{margin:16px 0;text-align:left}#login button{width:100%;margin-top:10px}#login h1{font-size:25px;margin:12px 0}#feedback{color:#975217}#status{font-weight:700}body{--green:#20221f;background:#f6f5f1}nav .active{background:#fff0ce}article:first-child{background:#22231f}.rings{filter:sepia(1)}
@@ -37,6 +45,7 @@ dialog{max-height:92dvh;overflow-y:auto}td:last-child{max-width:none}td.row{just
 <main class=wrap><div class="heading row"><div><h1 id=titleText>Purchases</h1><p id=subtitle>Track material purchases and costs.</p></div><button class=primary id=add>@icon(plus) Add purchase</button></div>
 <div class=cards><article><svg class=rings width="230" height="250" id=wood></svg><div class=label>@icon(wallet) Total spent</div><strong id=spent></strong></article><article><div class=label>@icon(receipt-text) Total purchases</div><strong id=count></strong></article><article><div class=label>@icon(package-open) Materials</div><strong id=materials></strong></article></div>
 <section><div class="bar row"><h2 id=listTitle>Purchase records</h2><div class=tools><div class=search>@icon(search)<input type=search id=query placeholder="Search purchases..." aria-label="Search purchases"></div><select id=period aria-label="Date range"><option>All time</option><option>This month</option><option>Last month</option><option>This year</option></select><button id=exportBtn>@icon(download) Export CSV</button></div></div>
+<div id=receiptFilters role=group aria-label="Filter by receipt"><button data-filter=all>All</button><button data-filter=pending>Pending</button><button data-filter=received>Received</button></div>
 <div id=results></div>
 <div class=empty id=empty><svg width="124" height="98" viewBox="0 0 124 98"><ellipse cx="62" cy="89" rx="43" ry="5" fill="#e8eee9"/><circle cx="61" cy="49" r="43" fill="#eff5ef"/><g stroke="#326451" stroke-width="2" stroke-linejoin="round"><rect x="35" y="15" width="52" height="70" rx="6" fill="#a5c8b5" transform="rotate(-8 61 50)"/><rect x="39" y="20" width="52" height="68" rx="5" fill="#fff"/><rect x="52" y="14" width="26" height="12" rx="4" fill="#edb575"/><path d="M49 40h5m6 0h20M49 51h5m6 0h20M49 62h5m6 0h13M49 73h5m6 0h9" stroke="#91ae9e"/><circle cx="88" cy="74" r="15" fill="#23644f"/><path d="M88 67v14m-7-7h14" stroke="white"/><path d="M18 36h10m-5-5v10m75-17h10m-5-5v10" stroke="#d99c51"/></g></svg><h2 id=emptyTitle>No purchases yet</h2><p id=hint>Add your first purchase to start tracking costs.</p><button id=first>@icon(plus) Add purchase</button></div></section>
 <footer class=row><span><span id=status></span></span><button class=plain id=backup>@icon(hard-drive-download) Back up records</button></footer></main></div>
@@ -60,12 +69,31 @@ let data={currency:'TZS',rows:[]},raw=null,editing=null,report=false,view=[]
 const money=n=>data.currency+' '+(n/100).toLocaleString('en-US',{maximumFractionDigits:2}),amount=r=>Math.round(Math.round(r.cost*100)*Math.round(r.qty*1000)/1000),sum=rows=>rows.reduce((a,r)=>a+amount(r),0),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),date=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 $('wood').innerHTML=Array.from({length:29},(_,i)=>'<ellipse cx="'+(110+i*.7)+'" cy="130" rx="'+(8+i*4)+'" ry="'+(14+i*5)+'" fill="none" stroke="#b8d6a8" transform="rotate('+i*.9+' 110 130)"/>').join('')
 CLOUD_SCRIPT
+let receiptFilter='all'
+const received=r=>r.received===true||(r.received===undefined&&r.receipt==='Received')
+for(const button of $('receiptFilters').children)button.onclick=()=>{receiptFilter=button.dataset.filter;render()}
+async function checkReceipt(index,box){
+ const row=view[index],value=box.checked
+ if(writing){box.checked=received(row);return}
+ document.querySelectorAll('.checkReceipt input').forEach(el=>el.disabled=true)
+ box.nextElementSibling.textContent='Saving…'
+ try{await save({...data,rows:data.rows.map(r=>r===row?{...r,received:value}:r)})}
+ finally{render()}
+}
 function render(){
 let today=new Date(),q=$('query').value.trim().toLowerCase(),m=date(today).slice(0,7),prev=date(new Date(today.getFullYear(),today.getMonth()-1,1)).slice(0,7)
 view=data.rows.filter(r=>r.day.startsWith(['',m,prev,m.slice(0,4)][$('period').selectedIndex])&&[...fields,'worker'].map(k=>r[k]).join(' ').toLowerCase().includes(q)).sort((a,b)=>b.day.localeCompare(a.day))
+const done=view.filter(received).length
+const counts={all:view.length,pending:view.length-done,received:done}
+for(const button of $('receiptFilters').children){
+ const f=button.dataset.filter
+ button.setAttribute('aria-pressed',String(f===receiptFilter))
+ button.textContent=f[0].toUpperCase()+f.slice(1)+' ('+counts[f]+')'
+}
+if(receiptFilter!=='all')view=view.filter(r=>received(r)===(receiptFilter==='received'))
 $('spent').textContent=money(sum(view));$('count').textContent=view.length;$('materials').textContent=new Set(view.map(r=>r.item.trim().toLowerCase())).size
 $('exportBtn').disabled=!view.length;$('empty').hidden=!!view.length;$('first').hidden=!!data.rows.length
-$('emptyTitle').textContent=data.rows.length?'No matching purchases':'No purchases yet';$('hint').textContent=data.rows.length?'Try another search or date range.':'Add your first purchase to start tracking costs.'
+$('emptyTitle').textContent=data.rows.length?'No matching purchases':'No purchases yet';$('hint').textContent=data.rows.length?'Try another status, search or date range.':'Add your first purchase to start tracking costs.'
 $('purchases').classList.toggle('active',!report);$('reports').classList.toggle('active',report)
 $('titleText').textContent=report?'Reports':'Purchases';$('subtitle').textContent=report?'Review spending by material.':'Track material purchases and costs.'
 $('listTitle').textContent=report?'Spending breakdown':'Purchase records'
@@ -73,7 +101,7 @@ $('results').innerHTML=!view.length?'':report?['item'].map(k=>{
 let groups=new Map()
 for(const r of view){let name=r[k]||'Unspecified';groups.set(name,(groups.get(name)||0)+amount(r))}
 return '<div class=report><h2>By material</h2>'+[...groups].sort((a,b)=>b[1]-a[1]).map(([name,n])=>`<br><div class=row><span>${esc(name)}</span><b>${money(n)}</b></div><div class=track><div style="width:${100*n/(sum(view)||1)}%"></div></div>`).join('')+'</div>'}).join(''):
-'<table><thead><tr><th>Material name</th><th>Date of purchase</th><th>Quantity</th><th>Unit cost</th><th>Amount</th><th></th></tr></thead><tbody>'+view.map((r,i)=>`<tr><td><b>${esc(r.item)}</b>${r.worker?'<span class=collector>Town pickup · '+esc(r.worker)+'</span>':''}</td><td>${esc(r.day)}</td><td data-name="Qty ">${esc(r.qty)}</td><td data-name="Unit cost ">${money(r.cost*100)}</td><td><b>${money(amount(r))}</b></td><td class=row><button aria-label="Edit purchase" onclick="openForm(view[${i}])">@icon(pencil)</button><button class=danger aria-label="Delete purchase" onclick="removeRow(${i})">@icon(trash-2)</button></td></tr>`).join('')+'</tbody></table>'
+'<table><thead><tr><th>Material name</th><th>Date of purchase</th><th>Quantity</th><th>Unit cost</th><th>Amount</th><th></th></tr></thead><tbody>'+view.map((r,i)=>`<tr><td><b>${esc(r.item)}</b>${r.worker?'<span class=collector>Town pickup · '+esc(r.worker)+'</span>':''}<label class=checkReceipt><input type=checkbox ${received(r)?'checked':''} ${writing?'disabled':''} onchange="checkReceipt(${i},this)"><span>${received(r)?'Received':'Pending'}</span></label></td><td>${esc(r.day)}</td><td data-name="Qty ">${esc(r.qty)}</td><td data-name="Unit cost ">${money(r.cost*100)}</td><td><b>${money(amount(r))}</b></td><td class=row><button aria-label="Edit purchase" onclick="openForm(view[${i}])">@icon(pencil)</button><button class=danger aria-label="Delete purchase" onclick="removeRow(${i})">@icon(trash-2)</button></td></tr>`).join('')+'</tbody></table>'
 }
 function removeRow(i){if(confirm('Delete purchase for '+view[i].item+'?'))save({...data,rows:data.rows.filter(r=>r!==view[i])})}
 const lines=$('lines')
@@ -153,7 +181,7 @@ $('backup').onclick=()=>download(JSON.stringify(data),'json')
 $('restore').onchange=async e=>{let file=e.target.files[0];if(!file)return
 try{let d=JSON.parse(await file.text());if(!/^[A-Z]{3}$/.test(d.currency)||!Array.isArray(d.rows)||!d.rows.every(r=>fields.every(k=>typeof r[k]==='string')&&r.item&&/^\d{4}-\d\d-\d\d$/.test(r.day)&&+r.qty>0&&+r.cost>=0&&Number.isSafeInteger(amount(r))))throw Error()
 if(confirm('Replace current records with '+d.rows.length+' purchases from backup?'))save(d)}catch{alert('Invalid MANUNUZI backup file.')}e.target.value=''}
-$('exportBtn').onclick=()=>download('\uFEFF'+[['Material name','Date of purchase','Quantity','Unit cost','Amount ('+data.currency+')','Town pickup by'],...view.map(r=>[...fields.map(k=>r[k]),amount(r)/100,r.worker||''])].map(row=>row.map(v=>'"'+String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv')
+$('exportBtn').onclick=()=>download('\uFEFF'+[['Material name','Date of purchase','Quantity','Unit cost','Amount ('+data.currency+')','Town pickup by','Receipt status'],...view.map(r=>[...fields.map(k=>r[k]),amount(r)/100,r.worker||'',received(r)?'Received':'Pending'])].map(row=>row.map(v=>'"'+String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv')
 start().catch(()=>{$('loadError').hidden=false;setTimeout(()=>location.reload(),15000)})
 </script></html>
 
